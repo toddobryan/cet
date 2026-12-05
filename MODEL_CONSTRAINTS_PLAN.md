@@ -435,6 +435,41 @@ O. **(`cet`'s.) What Claude decided writing box 4** (2026-12-05). Todd
    is not one"). The probe is in `probes/no-unsafe-reader/`, one binary
    per misuse in its `misuse/`.
 
+## Later: constraints a dev defines
+
+**Noted 2026-12-05 (Todd): a dev should be able to create their own
+attributes.** "Not sure how we'll do that, but it's probably a good idea."
+Not part of this plan and not designed. What follows is what is already
+known, so a later plan starts from it.
+
+1. **What exists comes close, but not all the way.** `check = f` lets a dev
+   attach any test of a value, but a reader can only call it: formoxus
+   cannot turn it into a browser attribute, and `ithell` cannot turn it into
+   a SurrealQL `ASSERT`. Decision A's traits let a dev's own TYPE take
+   `cet`'s keys (`impl cet::Text for Markdown`), but not add a key.
+
+2. **facet already routes a namespace to its crate.** `#[facet(cet::min =
+   1)]` reaches `cet` because facet's derive calls `cet::__attr!`. A dev's
+   crate can define its own `__attr!` the same way, so
+   `#[facet(myapp::even)]` should compile today (not probed). What it would not do is
+   reach any reader: nothing in `cet`'s `Descriptor` knows the key, and
+   neither formoxus nor `ithell` would know what to do with it.
+
+3. **Questions a plan would have to answer:**
+
+   1. Is a dev's key in their own namespace (`myapp::even`), or under `cet`
+      (`cet::custom(…)`)? Trap 2 matches the namespace as the string
+      `"cet"`, so the reader would need to change either way.
+   2. What does a reader do with a key it does not know: ignore it, or
+      refuse it? A form that silently skips a rule the database enforces
+      is the kind of quiet mismatch `cet` exists to prevent.
+   3. Can a dev's key carry what each reader needs, such as a value check,
+      a message, a browser attribute for formoxus and a SurrealQL expression
+      for `ithell`, without `cet` naming either reader (CLAUDE.md's rule 2,
+      "No reader owns `cet`")?
+   4. Is a dev's key checked against the field's type at compile time, the
+      way decision A checks `cet`'s own?
+
 ## Boxes
 
 - [x] **1.** (Todd) Decide A to M. All decided 2026-12-04.

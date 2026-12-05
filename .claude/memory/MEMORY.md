@@ -30,3 +30,4 @@ Copied from formoxus's memory on 2026-12-04; where they say "formoxus", read "th
 - [cet crate](cet_crate.md) — DECIDED 2026-11-29: value types (Email, Password first) live in facet-only crate `cet`, every cet type a formoxus built-in, NO feature gate
 - [Model constraints split](model_constraints_split.md) — DECIDED 2026-12-04 (CET_PLAN K-Q): which constraints go on the model as `cet::`, which on the type, which in `table!`/`form!`
 - [cet constraints probe](cet_constraints_probe.md) — PROVEN 2026-11-25, RE-PROBED 2026-12-04: `__attr!` protocol (value `| 1`, no `=`), unique_together, generics, cet-macros; 0.50-rc.7 same; 2026-12-05: reader needs NO unsafe
+- [Dev-defined constraints](dev_defined_constraints.md) — IDEA Todd 2026-12-05, undesigned: devs create their own constraint attributes; open questions in MODEL_CONSTRAINTS_PLAN "Later"
