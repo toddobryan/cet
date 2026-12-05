@@ -1,0 +1,9 @@
+# The one toolchain every machine and CI's gating jobs build with.
+# cet-macros/tests/ui/ pins rustc's exact wording and spans, so two machines
+# on different `stable`s can disagree about the goldens. Kept equal to
+# formoxus's pin, since formoxus builds `cet` too. Bump deliberately, with
+# CI's pins in .github/workflows/ci.yml and any regenerated goldens in the
+# same commit.
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy", "rust-src"]

@@ -1,0 +1,54 @@
+[workspace]
+resolver = "2"
+members = ["cet", "cet-macros"]
+
+# Shared by both published crates, so a version bump or a license change is
+# one edit rather than two that can drift.
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# facet 0.46.5 requires 1.90 and is the highest floor in the tree. Derived
+# from the dependency; `just msrv` checks it.
+rust-version = "1.90"
+authors = ["Todd O'Bryan <toddobryan@gmail.com>"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/toddobryan/cet"
+
+# Applied to every member via `lints.workspace = true`. `just ci` runs clippy
+# with `-D warnings`, so everything here fails the build rather than scrolling
+# past. The same set as formoxus's.
+[workspace.lints.rust]
+# A group, so it needs a lower priority than the individual lints below it.
+rust_2018_idioms = { level = "warn", priority = -1 }
+# Denied, not forbidden: the constraint reader will need one `unsafe`, allowed
+# on that item alone (MODEL_CONSTRAINTS_PLAN.md, box 2).
+unsafe_code = "deny"
+unreachable_pub = "warn"
+missing_debug_implementations = "warn"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Bans `mod.rs`. Named for the layout it REJECTS.
+mod_module_files = "warn"
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+must_use_candidate = "allow"
+return_self_not_must_use = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+
+[workspace.dependencies]
+# No features here: a models crate that depends on `cet` should get as little
+# of facet as it can. Members add what they need.
+facet = { version = "0.46.5" }
+googletest = { version = "0.14.3" }
+# Must stay the version formoxus uses: `cet-macros` checks a model's
+# `pattern` with it, and formoxus matches values with it.
+regress = { version = "0.12.0" }
+trybuild = { version = "1.0.116" }
+# The `version` is required as well as the `path`: on publish cargo strips the
+# path and the released `cet` resolves its macros from crates.io.
+cet-macros = { path = "cet-macros", version = "0.1.0" }

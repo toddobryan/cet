@@ -1,0 +1,60 @@
+# cet
+
+Value types and model constraints for plain [`facet`](https://facet.rs)
+models. Split out of the formoxus repo on 2026-12-04 with its history
+(`git filter-repo`), because formoxus and `ithell` (a storage layer, not yet
+started) both read it, and neither should own it. formoxus is checked out
+beside this repo as `../formoxus` and depends on `cet` by path until
+publishing.
+
+## Workspace layout
+
+```
+cet/         — the types (`Email`, `Password`); soon the constraint grammar
+               (`__attr!`, the `Numeric`/`Text`/`Items` traits) and its reader
+cet-macros/  — proc macros the grammar calls: `__pattern!`, `__error!`; no syn
+```
+
+## Rules a change here must keep
+
+1. **A models crate depends on this one, so it stays small.** `facet`,
+   `htmlmail` and `cet-macros`, nothing else at run time. No form library,
+   database or regex engine reaches a model through `cet` (`cet-macros`'
+   `regress` runs in the compiler only).
+2. **No reader owns `cet`.** A rule that is only formoxus's (wording,
+   rendering) or only `ithell`'s belongs in that crate. `cet` says what is
+   true of the data.
+3. **The models stay plain.** Constraints are written
+   `#[facet(cet::…)]` (decision M in the plan); there is no `cet` derive or
+   attribute macro.
+
+## Plans
+
+- `CET_PLAN.md`: the crate and its two types. DONE.
+- `MODEL_CONSTRAINTS_PLAN.md`: the constraint grammar and reader. Its other
+  half, how formoxus applies them, is `formoxus/MODEL_CONSTRAINTS_PLAN.md`
+  in the formoxus repo; the two share decision letters.
+
+## How Todd works
+
+The same as in formoxus (its `CLAUDE.md` and `.claude/memory/`): Todd writes
+the core library code; Claude writes tests first, plans, docs and memory,
+and investigates. Plans give what, why and traps, not finished code, unless
+Todd asks. Commit and push only when told. Replies: numbers for Todd to act
+on, letters for him to answer.
+
+## Testing
+
+`googletest` (`#[gtest]`, `expect_that!`) throughout. trybuild goldens pin
+compile errors, spans included, in `cet-macros/tests/ui/` (and soon
+`cet/tests/ui/`); regenerate with `TRYBUILD=overwrite`, then read the diff.
+The toolchain is pinned (`rust-toolchain.toml`) because goldens depend on
+it; keep it equal to formoxus's.
+
+`just ci` runs fmt, clippy, tests, docs and the MSRV check. Run `just hooks`
+once per clone for the pre-commit fmt check.
+
+## `.claude/memory/`
+
+Start at its `MEMORY.md`. Write new memories there and to the session
+auto-memory.

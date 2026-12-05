@@ -1,6 +1,9 @@
 # `cet`: value types for plain models, and formoxus's fields for them
 
-Status: 2026-12-04. DONE: A to I decided, boxes 1 to 7 done, merged into `main`.
+Status: 2026-12-04. DONE: A to I decided, boxes 1 to 7 done, merged into
+formoxus's `main`. Written in the formoxus repo, as `formoxus/CET_PLAN.md`,
+and moved here with its history when `cet` became its own repo the same
+day. Paths in it are the formoxus repo's unless they start with `cet/`.
 The constraints of K to Q are built in `MODEL_CONSTRAINTS_PLAN.md`.
 K to Q (which constraints live on the model, from `CUSTOM_FIELDS_PLAN.md`
 box 10) DECIDED 2026-12-04, recorded here, built in a later plan.
