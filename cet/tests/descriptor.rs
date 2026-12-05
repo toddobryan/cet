@@ -432,6 +432,13 @@ fn a_type_of_your_own_takes_bounds_of_itself() {
 
 // ----- What compiles but cannot hold ---------------------------------------
 
+// `allow`, not `expect`: clippy 1.100's `duplicated_attributes` flags the
+// repeated keys below, which are the point; the pinned 1.99 has no such lint,
+// and an `expect` there would be unfulfilled.
+#[allow(
+    clippy::duplicated_attributes,
+    reason = "a key written twice is what `Descriptor::of` must refuse"
+)]
 #[derive(Facet)]
 struct Broken {
     #[facet(cet::min = 1, cet::min = 2)]
