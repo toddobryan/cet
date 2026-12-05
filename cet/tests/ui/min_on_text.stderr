@@ -1,0 +1,12 @@
+error[E0271]: type mismatch resolving `<String as Constrained>::Kind == Ordered`
+ --> tests/ui/min_on_text.rs:7:11
+  |
+7 |     name: String,
+  |           ^^^^^^ expected `Ordered`, found `Text`
+  |
+  = note: required for `std::string::String` to implement `cet::__private::IsOrdered`
+note: required by a bound in `cet::__private::ordered`
+ --> src/private.rs
+  |
+  | pub const fn ordered<T: IsOrdered + ?Sized>() {}
+  |                         ^^^^^^^^^ required by this bound in `ordered`

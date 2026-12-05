@@ -10,7 +10,8 @@
 use std::collections::BTreeSet;
 
 use cet::{Email, EmailError};
-use facet::{Facet, Partial};
+use facet::Facet;
+use facet_reflect::Partial;
 use googletest::prelude::*;
 
 /// `n` copies of `c`.

@@ -1,6 +1,6 @@
 ---
 name: cet-constraints-probe
-description: "RE-PROBED 2026-12-04 (MODEL_CONSTRAINTS_PLAN box 2): value arrives `| 1` with NO `=`; unique_together via offset_of!(Self, f); @const on generic structs; cet-macros for pattern + spanned errors; reader needs one unsafe; 0.50-rc.7 same. PROVEN 2026-11-25 (facet 0.46.5): a hand-written `cet::__attr!` (probed as `facetous`) types each constraint BY THE FIELD (derive passes `$field:tt : $ty:ty`); misuse = compile errors; const fn reads type- and field-level keys"
+description: "2026-12-05: Bound/Check need NO unsafe (opaque dyn payloads + Attr::get_as); const KIND errors poor, assoc-type kind better. RE-PROBED 2026-12-04 (MODEL_CONSTRAINTS_PLAN box 2): value arrives `| 1` with NO `=`; unique_together via offset_of!(Self, f); @const on generic structs; cet-macros for pattern + spanned errors; reader needs one unsafe; 0.50-rc.7 same. PROVEN 2026-11-25 (facet 0.46.5): a hand-written `cet::__attr!` (probed as `facetous`) types each constraint BY THE FIELD (derive passes `$field:tt : $ty:ty`); misuse = compile errors; const fn reads type- and field-level keys"
 metadata:
   type: project
 ---
@@ -60,3 +60,16 @@ Relates to [[facet-validate-crate]], [[models-stay-plain]], [[facet-proxy-hook]]
    attr's ptr+shape; no safe OxRef→Peek in 0.46.5 or 0.50-rc.7). 0.50.0-rc.7:
    identical `__attr!` calls; `Attr` fields became methods, `TypeOps`
    non-exhaustive.
+
+10. **2026-12-05, NO `unsafe` needed** (MODEL_CONSTRAINTS_PLAN decision N item 4
+    has the detail; trap 5 the kind-check errors). Store only `cet`-defined
+    payloads (`Bound`/`Check` deriving Facet with `#[facet(opaque)] inner:
+    &'static dyn Erased…`, built in a `const` from `TypedBound<B>` /
+    `TypedCheck<A>`), read with safe `Attr::get_as::<Bound>()`, compare via
+    safe `Peek::get::<B>()`. Works on generic structs, Option fields,
+    closures; model crate compiles under `forbid(unsafe_code)`. `const KIND`
+    assert errors point at the derive (respan via proc macro does NOT fix),
+    are post-mono on generics, and `min = 0.5` on String shows only E0308;
+    an associated-type kind gives E0271 at the field type instead. Probe was
+    in a session scratchpad (`safe-probe/`), not kept. Misuse bins in the
+    same package as the tests break `cargo test`: keep them apart.

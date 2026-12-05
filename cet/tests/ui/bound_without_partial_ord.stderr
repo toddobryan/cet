@@ -1,0 +1,24 @@
+error[E0277]: can't compare `Minutes` with `Minutes`
+  --> tests/ui/bound_without_partial_ord.rs:12:10
+   |
+12 | #[derive(Facet)]
+   |          ^^^^^ no implementation for `Minutes < Minutes` and `Minutes > Minutes`
+   |
+   = help: the trait `std::cmp::PartialOrd` is not implemented for `Minutes`
+help: the trait `cet::__private::ErasedBound` is conditionally implemented for `cet::__private::TypedBound<B>`
+  --> src/descriptors/bound.rs
+   |
+   | / impl<B> ErasedBound for TypedBound<B>
+   | | where
+   | |     B: for<'f> Facet<'f> + PartialOrd + Sync,
+   | |____________________________----------_______^
+   |                              |
+   |                              unsatisfied requirement introduced here: `Minutes: std::cmp::PartialOrd`
+   = note: required for `cet::__private::TypedBound<Minutes>` to implement `cet::__private::ErasedBound`
+   = note: required for the cast from `&cet::__private::TypedBound<Minutes>` to `&'static (dyn cet::__private::ErasedBound + 'static)`
+   = note: this error originates in the macro `$crate::__cet_bound` which comes from the expansion of the macro `::facet::__ext` (in Nightly builds, run with -Z macro-backtrace for more info)
+help: consider annotating `Minutes` with `#[derive(PartialOrd)]`
+   |
+ 5 + #[derive(PartialOrd)]
+ 6 | struct Minutes(u32);
+   |

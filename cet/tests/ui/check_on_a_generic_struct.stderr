@@ -1,0 +1,5 @@
+error: `cet::check` cannot go on a field of a generic struct: its function cannot name the struct's type parameters
+  --> tests/ui/check_on_a_generic_struct.rs:10:18
+   |
+10 |     #[facet(cet::check = some)]
+   |                  ^^^^^

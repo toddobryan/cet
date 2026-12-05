@@ -1,0 +1,12 @@
+error[E0271]: type mismatch resolving `<String as Constrained>::Kind == Collection`
+ --> tests/ui/min_items_on_text.rs:7:11
+  |
+7 |     tags: String,
+  |           ^^^^^^ expected `Collection`, found `Text`
+  |
+  = note: required for `std::string::String` to implement `cet::__private::IsCollection`
+note: required by a bound in `cet::__private::collection`
+ --> src/private.rs
+  |
+  | pub const fn collection<T: IsCollection + ?Sized>() {}
+  |                            ^^^^^^^^^^^^ required by this bound in `collection`

@@ -10,15 +10,19 @@ publishing.
 ## Workspace layout
 
 ```
-cet/         — the types (`Email`, `Password`); soon the constraint grammar
-               (`__attr!`, the `Numeric`/`Text`/`Items` traits) and its reader
+cet/         — the types (`Email`, `Password`), the constraint grammar
+               (`__attr!` in grammar.rs, `Constrained` and its kinds in
+               kind.rs) and its reader (`Descriptor`, descriptors/)
 cet-macros/  — proc macros the grammar calls: `__pattern!`, `__error!`; no syn
+examples/    — `cet-examples`, unpublished: apcsp and formoxus models with
+               constraints, read back in tests/models.rs
 ```
 
 ## Rules a change here must keep
 
 1. **A models crate depends on this one, so it stays small.** `facet`,
-   `htmlmail` and `cet-macros`, nothing else at run time. No form library,
+   `facet-reflect` (without its `regex` feature), `htmlmail` and
+   `cet-macros`, nothing else at run time. No form library,
    database or regex engine reaches a model through `cet` (`cet-macros`'
    `regress` runs in the compiler only).
 2. **No reader owns `cet`.** A rule that is only formoxus's (wording,
@@ -46,8 +50,8 @@ on, letters for him to answer.
 ## Testing
 
 `googletest` (`#[gtest]`, `expect_that!`) throughout. trybuild goldens pin
-compile errors, spans included, in `cet-macros/tests/ui/` (and soon
-`cet/tests/ui/`); regenerate with `TRYBUILD=overwrite`, then read the diff.
+compile errors, spans included, in `cet-macros/tests/ui/` and
+`cet/tests/ui/`; regenerate with `TRYBUILD=overwrite`, then read the diff.
 The toolchain is pinned (`rust-toolchain.toml`) because goldens depend on
 it; keep it equal to formoxus's.
 

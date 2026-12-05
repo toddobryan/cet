@@ -1,0 +1,5 @@
+error: unknown `cet` key; on a field: `min`, `max`, `min_length`, `max_length`, `pattern`, `min_items`, `max_items`, `check`, `unique`, `readonly`, `computed`; on a struct: `unique_together`
+ --> tests/ui/unknown_key.rs:6:18
+  |
+6 |     #[facet(cet::maximum = 3)]
+  |                  ^^^^^^^

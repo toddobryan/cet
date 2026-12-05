@@ -1,0 +1,13 @@
+error[E0271]: type mismatch resolving `<Vec<T> as Constrained>::Kind == Ordered`
+ --> tests/ui/min_on_a_generic_field.rs:4:10
+  |
+4 | #[derive(Facet)]
+  |          ^^^^^ expected `Ordered`, found `Collection`
+  |
+  = note: required for `Vec<T>` to implement `cet::__private::IsOrdered`
+note: required by a bound in `cet::__private::ordered`
+ --> src/private.rs
+  |
+  | pub const fn ordered<T: IsOrdered + ?Sized>() {}
+  |                         ^^^^^^^^^ required by this bound in `ordered`
+  = note: this error originates in the derive macro `Facet` (in Nightly builds, run with -Z macro-backtrace for more info)

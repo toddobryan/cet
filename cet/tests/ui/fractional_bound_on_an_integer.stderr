@@ -1,0 +1,23 @@
+error[E0308]: mismatched types
+ --> tests/ui/fractional_bound_on_an_integer.rs:6:24
+  |
+4 | #[derive(Facet)]
+  |          ----- arguments to this struct are incorrect
+5 | struct Order {
+6 |     #[facet(cet::min = 0.5)]
+  |                        ^^^ expected `u32`, found floating-point number
+  |
+help: the type constructed contains `{float}` due to the type of the argument passed
+ --> tests/ui/fractional_bound_on_an_integer.rs:4:10
+  |
+4 | #[derive(Facet)]
+  |          ^^^^^
+5 | struct Order {
+6 |     #[facet(cet::min = 0.5)]
+  |                        --- this argument influences the type of `TypedBound`
+note: tuple struct defined here
+ --> src/descriptors/bound.rs
+  |
+  | pub struct TypedBound<B>(pub B);
+  |            ^^^^^^^^^^
+  = note: this error originates in the macro `$crate::__cet_bound` which comes from the expansion of the macro `::facet::__ext` (in Nightly builds, run with -Z macro-backtrace for more info)

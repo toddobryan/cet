@@ -1,0 +1,16 @@
+error[E0308]: mismatched types
+  --> tests/ui/check_taking_another_type.rs:10:26
+   |
+ 8 | #[derive(Facet)]
+   |          ----- arguments to this function are incorrect
+ 9 | struct Order {
+10 |     #[facet(cet::check = positive)]
+   |                          ^^^^^^^^ expected fn pointer, found fn item
+   |
+   = note: expected fn pointer `for<'a> fn(&'a u32) -> Result<(), String>`
+                 found fn item `for<'a> fn(&'a i64) -> Result<(), String> {positive}`
+note: function defined here
+  --> src/descriptors/check.rs
+   |
+   | pub const fn typed_check<F, A>(check: fn(&A) -> Result<(), String>) -> TypedCheck<F, A>
+   |              ^^^^^^^^^^^

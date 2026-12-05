@@ -7,7 +7,8 @@
 //! than fails at run time.
 
 use cet::Password;
-use facet::{Facet, Partial};
+use facet::Facet;
+use facet_reflect::Partial;
 use googletest::prelude::*;
 
 fn password(text: &str) -> Password {

@@ -1,0 +1,5 @@
+error: `pattern` is not a valid regular expression: Empty class set operand
+ --> tests/ui/pattern_invalid.rs:6:28
+  |
+6 |     #[facet(cet::pattern = "[a-")]
+  |                            ^^^^^

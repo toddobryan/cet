@@ -29,8 +29,20 @@ version = "0.1.0"
 dependencies = [
  "cet-macros",
  "facet",
+ "facet-reflect",
  "googletest",
  "htmlmail",
+ "trybuild",
+]
+
+[[package]]
+name = "cet-examples"
+version = "0.1.0"
+dependencies = [
+ "cet",
+ "facet",
+ "facet-reflect",
+ "googletest",
 ]
 
 [[package]]
@@ -64,7 +76,6 @@ dependencies = [
  "autocfg",
  "facet-core",
  "facet-macros",
- "facet-reflect",
 ]
 
 [[package]]
@@ -142,7 +153,6 @@ dependencies = [
  "facet-core",
  "facet-path",
  "hashbrown",
- "regex",
  "smallvec",
 ]
 

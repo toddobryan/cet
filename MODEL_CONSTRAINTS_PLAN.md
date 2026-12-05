@@ -9,7 +9,8 @@ constraints, is `formoxus/MODEL_CONSTRAINTS_PLAN.md` in the formoxus repo.
 The two halves share one set of decision letters, A to M, decided together
 (M first, then A to L, all by Todd on 2026-12-04). Each decision's text
 lives with the work it shapes: B, F, H and J are formoxus's alone and are
-only there; A, C, G, I and L are split, each half in its repo. Paths such
+only there; A, C, G, I and L are split, each half in its repo. N (the
+reader's API, 2026-12-05) came after and is this repo's alone. Paths such
 as `formoxus-macros/src/form/field.rs` or `CUSTOM_FIELDS_PLAN.md` are the
 formoxus repo's, as is any `.claude/memory/` file not in this repo's.
 
@@ -75,8 +76,8 @@ out of this plan.
 ## The design
 
 1. **`cet`** gains the grammar: `__attr!`, a payload type per constraint, the
-   traits that type each value by the field (`Numeric`, `Text`, `Items`),
-   and the reader. The keys, from `CET_PLAN.md` decision L:
+   trait that types each value by the field and gives it its kind (decision
+   N, which replaces A's three traits), and the reader. The keys, from `CET_PLAN.md` decision L:
    1. On a number: `min`, `max`.
    2. On text: `min_length`, `max_length`, `pattern` (HTML's syntax, matching
       the whole value).
@@ -229,6 +230,164 @@ M. **DECIDED (Todd, 2026-12-04): constraints are spelled
       `use cet as c;` then `#[facet(c::min = 1)]`. Allowed, not
       recommended: `cet::` tells a reader which crate the rule comes from.
 
+N. **(`cet`'s.) The reader's API.** DECIDED (Todd, 2026-12-05), before
+   box 3, because the tests pin it. Todd writes the types with the names he
+   likes; the names below are the ones agreed so far.
+
+   1. **`Descriptor::of(field: &facet::Field) -> Result<Descriptor,
+      ConstraintError>`** reads one field. A `Descriptor` holds the field's
+      value constraints as `Option<Constraints>`, plus `check:
+      Option<Check>` and the flags `unique`, `readonly` and `computed` as
+      `bool`s, which may sit on any field.
+   2. **`Constraints` is an enum, one variant per kind**: `Numeric { min,
+      max }`, `Text { min_length, max_length, pattern }` and `Collection {
+      min_items, max_items }`, each field an `Option`. Todd chose an enum
+      over one struct of `Option`s because a reader's code then cannot hold
+      `min` and `max_length` together, and a new kind breaks every reader's
+      `match` instead of being silently ignored. It is `None` on a field
+      with no value constraint: the shape does not record which kind a
+      field's type has, so the kind comes from the keys present, and a
+      variant with every field `None` is never produced.
+   3. **One trait with a `const KIND`** (`Numeric`, `Text` or
+      `Collection`) replaces decision A's three traits `Numeric`, `Text`
+      and `Items`. Each key's `__attr!` arm checks the kind in a `const` and
+      refuses a misfit with `cet`'s own message, so a type can have only one
+      kind (coherence allows one impl), and keys from two kinds on one field
+      can never compile. A's impl lists are unchanged; `Items` is now the
+      `Collection` kind.
+   4. **`Bound`** wraps a stored `min` or `max`, with `peek()` (a generator
+      or a schema writer needs the value itself) and a comparison with a
+      value's `Peek`. **`Check`** wraps a stored `check`, with `call(value:
+      Peek)`. Both panic naming the two shapes when the value's shape is not
+      the one they hold, which catches trap 1 (an `Option` compared instead
+      of the value in it) in the first test that does it.
+
+      **No `unsafe` at all, PROBED 2026-12-05** (replacing K's one
+      `unsafe`, after Todd asked whether it could be avoided). Box 2 looked
+      for a safe `Peek` from an `OxRef` and found none; the way round is to
+      store only payload types `cet` defines, which the safe, shape-checked
+      `Attr::get_as::<T>()` reads. The probe, with `#![deny(unsafe_code)]`
+      in `cet` and `#![forbid(unsafe_code)]` in the model crate:
+
+      1. `Bound` and `Check` each derive `Facet` and hold one field,
+         `#[facet(opaque)] inner: &'static dyn Erased…`, so each has one
+         shape whatever it holds. `__attr!` builds the trait object in a
+         `const` from a hidden generic struct, `TypedBound<B>(value)` or
+         `TypedCheck<A>(fn(&A) -> Result<(), String>)`, coerced to the
+         `dyn`. The `Erased…` traits need `Sync` as a supertrait, since
+         `Attr::new` requires the payload to be `Sync`.
+      2. The typed struct's method reads the value with facet-reflect's safe
+         `Peek::get::<B>()`, which checks the shape, then compares with
+         `PartialOrd` or calls the function. `B` needs `for<'f>
+         Facet<'f>`, which every owned type has.
+      3. Works on a concrete struct, an `Option` field (bound stored
+         peeled), a closure as the `check`, and a generic struct
+         (`max_items` on a `Vec<T>`, `min` on a `u32` field), read through
+         `Generic::<u8>::SHAPE`.
+      4. The trap 1 panic reads "a bound of type `u32` compared with a value
+         of type `Option<u32>`": a `Shape`'s `Display` prints the type.
+      5. The cost: one indirect call per comparison or check, and four
+         hidden public items (`TypedBound`, `TypedCheck`, the two `Erased…`
+         traits) the expansion names. The upstream request in K is no
+         longer needed.
+
+      **`check` on an `Option` field may take either `&T` or `&Option<T>`**
+      (probed, not decided): a hidden trait `CheckArg<A>` with `impl<T>
+      CheckArg<T> for T` and `impl<T> CheckArg<T> for Option<T>` (they do
+      not overlap) lets `__attr!` infer `A` from the function. `Check::call`
+      peels the `Option` when the function takes the inner type, and never
+      calls it on `None` (decision C); a function taking `&Option<T>` sees
+      `None` itself, so it can require a value. A function of the wrong
+      type is E0308 at the function's name.
+
+      **`check` on a field of a generic struct** fails with rustc's
+      "implementation of `Facet` is not general enough" at
+      `#[derive(Facet)]`, which says nothing useful. The `@const` prefix
+      marks every generic struct, so an `@const … check` arm should refuse
+      it through `__error!` at the key, with decision G's reason.
+   5. **`of` refuses, with `ConstraintError`**, what no single `__attr!`
+      call can see: a key written twice on one field (`cet::min = 1,
+      cet::min = 2` compiles), and `min` above `max`, `min_length` above
+      `max_length`, `min_items` above `max_items`. These are facts about the
+      data, so they are `cet`'s, and `ithell` gets them too. formoxus still
+      panics at build on an `Err` (its decision F); only where the check
+      lives moved.
+   6. **`Descriptor::of_struct(shape: &facet::Shape)`** returns the struct's
+      `unique_together` lists, several allowed, each stored as a `Fields`
+      payload.
+
+   Raised and not decided: every consumer except a form (an API boundary, a
+   file import, a config file) wants one walk that checks a whole value
+   against every constraint in its shape, nested ones included, and returns
+   each problem with its path. It would sit beside the reader in `cet`. Not
+   in box 4; the API above must only not stand in its way.
+
+O. **(`cet`'s.) What Claude decided writing box 4** (2026-12-05). Todd
+   handed box 4 over ("Go ahead and write the cet module … focus on clear
+   error messages that happen as early as possible"), so these were made on
+   his behalf, each for him to keep or overturn. The names in his skeleton
+   (`Descriptor`, `validator`, `Constraints::Ordered`, `DescriptorError`)
+   were kept. CONFIRMED (Todd, 2026-12-05), all of them. And a rule across
+   fields (`Term`'s end date after its start, `IsAssignedTo`'s due date
+   after its available date) is `ithell`'s, not a struct-level `check` in
+   `cet`.
+
+   1. **The kind is an associated TYPE, not N's `const KIND`.** `trait
+      Constrained { type Kind; type Value; }`, the kinds being the sealed
+      marker types `cet::kind::{Ordered, Text, Collection}`. Trap 5's three
+      faults are why: a misfit is now one error at the field's type
+      ("expected `Ordered`, found `Text`"), refused on a generic struct that
+      is never used, and never hidden behind a type error at the value.
+      `Value` is the type a bound and a `check` see (an `Option` peeled).
+   2. **A bound's type is chosen by the kind** (`__private::KindBound`): the
+      field's `Value` when `Ordered`, an `i64` for the other kinds, whose
+      `min` is refused anyway. Without it, `min = 1` on a `String` was the
+      kind error AND "expected `String`, found integer"; with it, one error.
+   3. **No `unsafe`, and the workspace now `forbid`s it** (it was `deny`,
+      awaiting the one `unsafe` K expected). Decision N item 4's design.
+   4. **`facet-reflect` directly, without its `regex` feature.** facet's
+      `reflect` feature turns on facet-reflect's defaults, `regex` among
+      them, which would put a regex engine in every model through `cet`
+      (CLAUDE.md rule 1). K's "always on, no `cet` feature" holds; only the
+      path changed. `Peek` is `facet_reflect::Peek`.
+   5. **A `check` may take a borrowed form**: on a `String`, `&str`; on a
+      `Vec<T>`, `&[T]`, inside an `Option` too, as well as `&T` and the
+      inner type of an `Option` (N item 4). clippy's default `ptr_arg` flags
+      `&String` and `&Vec<T>` parameters, so without this every dev's check
+      on a list or a string was a warning. `TypedCheck` now knows the
+      field's type, reads the value by it, and lends the function the form
+      it takes (`CheckArg::arg`). Not solved: pedantic clippy's `ref_option`
+      flags a check taking `&Option<T>` (to see `None`); `fn(&A)` cannot be
+      `Option<&T>`.
+   6. **`check` is refused on every generic struct**, at the key (N item 4
+      proposed it). Broader than needed (a check on a field whose type does
+      not mention the parameters would work), but `macro_rules!` cannot
+      tell which fields mention them, and the alternative is rustc's
+      useless error.
+   7. **`DescriptorError { field, problem }`**, with `Problem` an enum
+      (`Repeated`, `Crossed`, `Unordered`, `Unreadable`), `#[non_exhaustive]`,
+      and a `Display` that names the key and its value: "`Range.n`: `cet::min
+      = 10` is above `cet::max = 1`, so no value can satisfy both". `of`
+      returns the first problem.
+   8. **Two problems N did not list**: a NaN bound (`Unordered`), which
+      every value would break; and a text or collection key on a type of
+      the dev's own that a reader cannot measure through facet
+      (`Unreadable`): text must be a `String` or `#[facet(transparent)]` over
+      one (`cet::Email` is), a collection a list or set to facet. Both found
+      by `of`, so every reader meets them on first read.
+   9. **`Descriptor::verify(shape)`**, the early half of the walk N raised:
+      every field's descriptor in a shape and every type it holds (variants,
+      `Option`, lists, sets, maps, `Box`, each type once), returning every
+      error with `Type.field` or `Enum::Variant.field`. For a dev's test, or
+      #18's startup walk. Checking VALUES against the constraints stays
+      undecided.
+   10. **Misuses refused at compile time beyond N's list**: a key with no
+       value (`cet::max_length`), with an example of one; `unique_together`
+       with one field (use `unique`), none, or a field twice (rustc's "bound
+       more than once" at the second, from binding the names in a pattern);
+       `unique_together` on a field. A flag or value key on a variant is the
+       "goes on a field" error.
+
 ## Traps
 
 1. **A bound is stored as the field's type with `Option` peeled**, so on an
@@ -243,6 +402,38 @@ M. **DECIDED (Todd, 2026-12-04): constraints are spelled
 4. **`__attr!`'s own `compile_error!` points at `#[derive(Facet)]`.** Every
    refusal `__attr!` writes itself goes through `__error!` with the token
    at fault (box 2, finding 6).
+5. **A `const KIND` checked by a `const` assert has three faults, all
+   PROBED 2026-12-05.** Each is a reason to carry the kind as an
+   associated TYPE instead (below); Todd decides.
+   1. **The error points at `#[derive(Facet)]`**, not the key or the
+      field: "evaluation panicked: `min` needs a field of kind Numeric".
+      Respanning the `const` block's tokens to the key through a proc macro
+      does NOT move it, and it moved the other errors to the derive too.
+   2. **On a generic struct the assert runs only when the struct is
+      used.** A `const` naming a type parameter is evaluated after
+      monomorphization, so `min` on a `Vec<T>` field is no error until
+      something reads `Model::<u8>::SHAPE`.
+   3. **`min = 0.5` on a `String` gives only the wrong error**: E0308
+      "expected `usize`, found floating-point number" at `0.5`. The value
+      is type-checked against `Text`'s `usize` bound before any `const`
+      runs, so the kind refusal never appears.
+
+   **The associated-type alternative**: `trait Constrained { type Kind; …
+   }` with marker types for the three kinds, and per kind a blanket marker
+   trait (`impl<T: Constrained<Kind = Numeric>> IsNumeric for T {}`) that
+   the key's arm requires through a `const fn __numeric<T: IsNumeric>()`.
+   Coherence still allows one kind per type. Probed: `min` on a `String`
+   is E0271 "type mismatch resolving `<String as Constrained>::Kind ==
+   Numeric`, expected `Numeric`, found `Text`" AT THE FIELD'S TYPE; a
+   generic struct's misfit is refused at definition, with no use needed
+   (pointing at the derive); `min = 0.5` on a `String` gives the E0271
+   first, then the E0308. For a type of ANOTHER kind, rustc reports the
+   projection mismatch and not `IsNumeric`'s `on_unimplemented`, so the
+   marker types' names are the message: name them `Numeric`, `Text`,
+   `Collection`. A type with no kind at all is E0277 at the field's type
+   with `IsNumeric`'s message ("`min` and `max` need a number, and `Mine`
+   is not one"). The probe is in `probes/no-unsafe-reader/`, one binary
+   per misuse in its `misuse/`.
 
 ## Boxes
 
@@ -315,20 +506,34 @@ M. **DECIDED (Todd, 2026-12-04): constraints are spelled
      `data()`), and `TypeOps` is `#[non_exhaustive]`. One more reason for
      ONE reader in `cet` (K).
 
-- [ ] **3.** (Claude) Tests first. The grammar: a passing model using every
+- [x] **3.** (Claude) Tests first. The grammar: a passing model using every
   key (stored values read back through the reader), and a trybuild golden
   for each misuse in "What exists" 1.2 and box 2 (an unknown key, a key on
   a type, a value on a flag, `unique_together` naming no field, `computed`
   without `Default`, a non-literal `pattern`), in `cet/tests/ui/`. The
   reader: each key read back typed, a bound compared through `Peek`.
 
-- [ ] **4.** `cet-macros` DONE 2026-12-04 by Claude (Todd asked):
+  **DONE 2026-12-05**, written with box 4 once Todd handed it over:
+  `cet/tests/descriptor.rs` (35 tests: every key on every type it fits,
+  `Option`s, an alias, a generic struct, a type of the dev's own, every
+  `Problem`, the panics, `verify` on nested types and a cycle) and 26
+  goldens in `cet/tests/ui/`, none of whose models is ever used: every
+  error fires while the model compiles. Not mutation-checked yet: Todd
+  wants to do that together, later.
+
+- [x] **4.** `cet-macros` DONE 2026-12-04 by Claude (Todd asked):
   `__pattern!` and `__error!`, re-exported hidden from `cet`, with unit
   tests, `cet-macros/tests/pattern.rs` (fragments unwrapped;
-  mutation-checked) and 7 trybuild goldens. Left for Todd: the grammar,
-  the payload types, the typing traits and their impls (A), the reader (K,
-  with `reflect` on), and docs on each key.
+  mutation-checked) and 7 trybuild goldens. The rest DONE 2026-12-05 by
+  Claude, Todd having asked: the grammar (`cet/src/grammar.rs`), the kinds
+  (`cet/src/kind.rs`), the hidden items the expansion names
+  (`cet/src/private.rs`), the reader (`cet/src/descriptors/`), and docs on
+  each key (`cet`'s crate docs). Decision O lists what was decided on the
+  way. The examples crate (`examples/`, `cet-examples`) holds apcsp and
+  formoxus models written with the keys, read back in its tests by a
+  40-line reader that applies them through `Peek`.
 
-- [ ] **5.** (Claude) The README's constraints section, and memory.
+- [x] **5.** (Claude) The README's constraints section, and memory. DONE
+  2026-12-05.
 
 - [ ] **6.** (Todd) Merge, then formoxus's half takes over.

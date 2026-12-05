@@ -1,0 +1,13 @@
+error[E0271]: type mismatch resolving `<Option<u8> as Constrained>::Kind == Text`
+ --> tests/ui/pattern_on_an_optional_number.rs:4:10
+  |
+4 | #[derive(Facet)]
+  |          ^^^^^ expected `Text`, found `Ordered`
+  |
+  = note: required for `std::option::Option<u8>` to implement `cet::__private::IsText`
+note: required by a bound in `cet::__private::text`
+ --> src/private.rs
+  |
+  | pub const fn text<T: IsText + ?Sized>() {}
+  |                      ^^^^^^ required by this bound in `text`
+  = note: this error originates in the derive macro `Facet` (in Nightly builds, run with -Z macro-backtrace for more info)

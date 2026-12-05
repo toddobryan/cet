@@ -1,0 +1,12 @@
+error[E0271]: type mismatch resolving `<u32 as Constrained>::Kind == Text`
+ --> tests/ui/max_length_on_a_number.rs:7:12
+  |
+7 |     count: u32,
+  |            ^^^ expected `Text`, found `Ordered`
+  |
+  = note: required for `u32` to implement `cet::__private::IsText`
+note: required by a bound in `cet::__private::text`
+ --> src/private.rs
+  |
+  | pub const fn text<T: IsText + ?Sized>() {}
+  |                      ^^^^^^ required by this bound in `text`

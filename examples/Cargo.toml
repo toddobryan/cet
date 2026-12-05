@@ -1,0 +1,22 @@
+[package]
+name = "cet-examples"
+description = "Models from formoxus's gallery and from apcsp, written with cet's constraints, to show the grammar and the reader on real shapes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# What a models crate depends on: facet and cet, nothing else.
+[dependencies]
+facet = { workspace = true }
+cet = { path = "../cet" }
+
+[dev-dependencies]
+facet-reflect = { workspace = true }
+googletest = { workspace = true }

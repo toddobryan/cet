@@ -2,6 +2,31 @@
 
 **Index rule: one line per entry, under ~200 chars. Detail goes in the topic file, never here.**
 
+## Start here / how Todd works
+Copied from formoxus's memory on 2026-12-04; where they say "formoxus", read "this repo" too.
+- [**START HERE: next session**](next_session.md) — 2026-12-05: box 4 + examples written, O confirmed, pushed on `constraints`; REMIND Todd: mutation-check tests
+- [User role](user_role.md) — Todd writes core library code; I write tests, plans, memory, investigate; he edits the same files concurrently — re-read first
+- [Todd owns the runtime](feedback_todd_owns_the_runtime.md) — plans give what, why, traps; no finished code unless he asks; tests ahead: NO implementation; docs + dev-facing messages are MINE
+- [Show scope before writing code](feedback_show_scope_before_writing_code.md) — RECURRING: a "yeah" is not approval to write code; say what would change, then wait
+- [Reply format](feedback_numbered_not_bulleted.md) — replies: NUMBERS for him to act on, LETTERS to respond to, no bullets
+- [Plan task-list format](feedback_plan_task_list_format.md) — plans render in VS Code preview: `- [ ] **N.** …` + blank line before lists
+- [Plans spell out the why](feedback_plans_spell_out_the_why.md) — steps Todd implements get full plain sentences, not telegraphic shorthand
+- [Straight double quotes](feedback_straight_quotes.md) — emitted text quotes values with straight double quotes, never curly or single
+- [Dev vs user](dev_vs_user_vocabulary.md) — "dev" builds an app, "user" uses that app; correct Todd when he slips
+- [No PR per change](no_pr_per_change.md) — commit/push only when told; no standalone memory commits; `just hooks` once per clone
+- [Hard to misuse, then docs](feedback_hard_to_misuse.md) — a wrong use that compiles: reshape the API so it takes effort; docs are the fallback
+- [One function, not two](feedback_one_function_not_two.md) — extend an existing function over adding a near-duplicate
+- [Raise parked gaps when built on](feedback_raise_parked_gaps_when_built_on.md) — new code on a path a known-limitation comment warns about: say so
+- [Radical refactors on a branch](feedback_radical_refactors_on_a_branch.md) — big refactor on a branch: one breaking change beats many green steps
+- [Models stay plain](models_stay_plain.md) — no formoxus/storage-specific attributes on models; consumer-agnostic constraints (cet's) may sit on them
+
+## Gotchas
+- [Toolchain pin & goldens](toolchain_pin_and_goldens.md) — 1.99.1 + rust-src pinned; a golden flips on another stable OR missing rust-src
+- [Mutation restore keeps the mutant](mutation_restore_mtime.md) — restoring a file by moving a backup back leaves an old mtime; touch it
+- [Scratch copies need their own target](scratch_copies_need_their_own_target.md) — a copy sharing the repo's `target` reads stale builds as fresh
+- [facet 0.50 compatibility](facet_050_compatibility.md) — stay on 0.46.5 until 0.50 is stable; rc.7 changes `Attr` fields to methods (box 2)
+
+## cet
 - [cet crate](cet_crate.md) — DECIDED 2026-11-29: value types (Email, Password first) live in facet-only crate `cet`, every cet type a formoxus built-in, NO feature gate
 - [Model constraints split](model_constraints_split.md) — DECIDED 2026-12-04 (CET_PLAN K-Q): which constraints go on the model as `cet::`, which on the type, which in `table!`/`form!`
-- [cet constraints probe](cet_constraints_probe.md) — PROVEN 2026-11-25, RE-PROBED 2026-12-04: `__attr!` protocol (value `| 1`, no `=`), unique_together, generics, cet-macros; 0.50-rc.7 same
+- [cet constraints probe](cet_constraints_probe.md) — PROVEN 2026-11-25, RE-PROBED 2026-12-04: `__attr!` protocol (value `| 1`, no `=`), unique_together, generics, cet-macros; 0.50-rc.7 same; 2026-12-05: reader needs NO unsafe

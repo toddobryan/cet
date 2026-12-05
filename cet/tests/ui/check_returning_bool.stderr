@@ -1,0 +1,16 @@
+error[E0308]: mismatched types
+  --> tests/ui/check_returning_bool.rs:10:26
+   |
+ 8 | #[derive(Facet)]
+   |          ----- arguments to this function are incorrect
+ 9 | struct User {
+10 |     #[facet(cet::check = short)]
+   |                          ^^^^^ expected fn pointer, found fn item
+   |
+   = note: expected fn pointer `for<'a> fn(&'a _) -> std::result::Result<(), std::string::String>`
+                 found fn item `for<'a> fn(&'a std::string::String) -> bool {short}`
+note: function defined here
+  --> src/descriptors/check.rs
+   |
+   | pub const fn typed_check<F, A>(check: fn(&A) -> Result<(), String>) -> TypedCheck<F, A>
+   |              ^^^^^^^^^^^

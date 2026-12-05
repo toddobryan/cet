@@ -1,0 +1,77 @@
+error[E0277]: `cet::min` and `cet::max` need a number or another ordered type, and `Minutes` is not one
+  --> tests/ui/min_on_a_type_without_a_kind.rs:10:17
+   |
+10 |     time_limit: Minutes,
+   |                 ^^^^^^^ unsatisfied trait bound
+   |
+help: the trait `Constrained` is not implemented for `Minutes`
+  --> tests/ui/min_on_a_type_without_a_kind.rs:5:1
+   |
+ 5 | struct Minutes(u32);
+   | ^^^^^^^^^^^^^^
+   = note: a type of your own opts in with `impl cet::Constrained for Minutes { type Kind = cet::kind::Ordered; type Value = Self; }`
+   = help: the following other types implement trait `Constrained`:
+             BTreeSet<T>
+             Email
+             HashSet<T, S>
+             Password
+             Vec<T>
+             f32
+             f64
+             i16
+           and $N others
+   = note: required for `Minutes` to implement `cet::__private::IsOrdered`
+note: required by a bound in `cet::__private::ordered`
+  --> src/private.rs
+   |
+   | pub const fn ordered<T: IsOrdered + ?Sized>() {}
+   |                         ^^^^^^^^^ required by this bound in `ordered`
+
+error[E0277]: `Minutes` takes no value constraint: `cet` does not know whether it is a number, text or a collection
+ --> tests/ui/min_on_a_type_without_a_kind.rs:7:10
+  |
+7 | #[derive(Facet)]
+  |          ^^^^^ unsatisfied trait bound
+  |
+help: the trait `Constrained` is not implemented for `Minutes`
+ --> tests/ui/min_on_a_type_without_a_kind.rs:5:1
+  |
+5 | struct Minutes(u32);
+  | ^^^^^^^^^^^^^^
+  = note: a type of your own opts in with `impl cet::Constrained for Minutes { type Kind = …; type Value = Self; }`
+  = help: the following other types implement trait `Constrained`:
+            BTreeSet<T>
+            Email
+            HashSet<T, S>
+            Password
+            Vec<T>
+            f32
+            f64
+            i16
+          and $N others
+  = note: this error originates in the macro `$crate::__cet_bound` which comes from the expansion of the macro `::facet::__ext` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: can't compare `Minutes` with `Minutes`
+ --> tests/ui/min_on_a_type_without_a_kind.rs:7:10
+  |
+7 | #[derive(Facet)]
+  |          ^^^^^ no implementation for `Minutes < Minutes` and `Minutes > Minutes`
+  |
+  = help: the trait `std::cmp::PartialOrd` is not implemented for `Minutes`
+help: the trait `cet::__private::ErasedBound` is conditionally implemented for `cet::__private::TypedBound<B>`
+ --> src/descriptors/bound.rs
+  |
+  | / impl<B> ErasedBound for TypedBound<B>
+  | | where
+  | |     B: for<'f> Facet<'f> + PartialOrd + Sync,
+  | |____________________________----------_______^
+  |                              |
+  |                              unsatisfied requirement introduced here: `Minutes: std::cmp::PartialOrd`
+  = note: required for `cet::__private::TypedBound<Minutes>` to implement `cet::__private::ErasedBound`
+  = note: required for the cast from `&cet::__private::TypedBound<Minutes>` to `&'static (dyn cet::__private::ErasedBound + 'static)`
+  = note: this error originates in the macro `$crate::__cet_bound` which comes from the expansion of the macro `::facet::__ext` (in Nightly builds, run with -Z macro-backtrace for more info)
+help: consider annotating `Minutes` with `#[derive(PartialOrd)]`
+  |
+5 + #[derive(PartialOrd)]
+6 | struct Minutes(u32);
+  |

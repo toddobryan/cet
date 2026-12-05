@@ -18,6 +18,12 @@ workspace = true
 # it. formoxus always depends on it, and gives every type here a field.
 [dependencies]
 facet = { workspace = true }
+# The constraint reader's `Peek`: a bound is compared, and a `check` called,
+# with a value the reader holds only as a `Peek`. MODEL_CONSTRAINTS_PLAN.md
+# decision K: always on, no `cet` feature. Directly, not through facet's
+# `reflect` feature, which would bring `regex` with it (see the workspace's
+# Cargo.toml).
+facet-reflect = { workspace = true }
 # Its macros check a model's constraints while the model compiles; its
 # `regress` runs in the compiler and is never linked into the model.
 cet-macros = { workspace = true }
@@ -27,6 +33,6 @@ cet-macros = { workspace = true }
 htmlmail = { version = "0.1.1" }
 
 [dev-dependencies]
-# Test-only: `Partial`, to prove facet itself refuses a bad `Email`.
-facet = { workspace = true, features = ["reflect"] }
 googletest = { workspace = true }
+# The constraint grammar's compile errors, spans included: `tests/ui/`.
+trybuild = { workspace = true }

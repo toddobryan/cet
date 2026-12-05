@@ -1,0 +1,5 @@
+error: `cet::pattern` takes a string literal, so that it can be checked when the model compiles
+ --> tests/ui/pattern_not_a_literal.rs:8:28
+  |
+8 |     #[facet(cet::pattern = PATTERN)]
+  |                            ^^^^^^^

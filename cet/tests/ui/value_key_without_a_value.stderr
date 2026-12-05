@@ -1,0 +1,5 @@
+error: `cet::max_length` needs a value: `cet::max_length = 30`
+ --> tests/ui/value_key_without_a_value.rs:6:18
+  |
+6 |     #[facet(cet::max_length)]
+  |                  ^^^^^^^^^^
