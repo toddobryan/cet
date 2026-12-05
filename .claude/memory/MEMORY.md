@@ -4,7 +4,7 @@
 
 ## Start here / how Todd works
 Copied from formoxus's memory on 2026-12-04; where they say "formoxus", read "this repo" too.
-- [**START HERE: next session**](next_session.md) — 2026-12-05: box 4 + examples written, O confirmed, pushed on `constraints`; REMIND Todd: mutation-check tests
+- [**START HERE: next session**](next_session.md) — 2026-12-05: box 4 + examples written, O confirmed, merged to main; REMIND Todd: mutation-check tests
 - [User role](user_role.md) — Todd writes core library code; I write tests, plans, memory, investigate; he edits the same files concurrently — re-read first
 - [Todd owns the runtime](feedback_todd_owns_the_runtime.md) — plans give what, why, traps; no finished code unless he asks; tests ahead: NO implementation; docs + dev-facing messages are MINE
 - [Show scope before writing code](feedback_show_scope_before_writing_code.md) — RECURRING: a "yeah" is not approval to write code; say what would change, then wait
@@ -21,7 +21,7 @@ Copied from formoxus's memory on 2026-12-04; where they say "formoxus", read "th
 - [Models stay plain](models_stay_plain.md) — no formoxus/storage-specific attributes on models; consumer-agnostic constraints (cet's) may sit on them
 
 ## Gotchas
-- [Toolchain pin & goldens](toolchain_pin_and_goldens.md) — 1.99.1 + rust-src pinned; a golden flips on another stable OR missing rust-src
+- [Toolchain pin & goldens](toolchain_pin_and_goldens.md) — 1.100.1 + rust-src pinned (bumped 2026-12-05, with apcsp); a golden flips on another stable OR missing rust-src
 - [Mutation restore keeps the mutant](mutation_restore_mtime.md) — restoring a file by moving a backup back leaves an old mtime; touch it
 - [Scratch copies need their own target](scratch_copies_need_their_own_target.md) — a copy sharing the repo's `target` reads stale builds as fresh
 - [facet 0.50 compatibility](facet_050_compatibility.md) — stay on 0.46.5 until 0.50 is stable; rc.7 changes `Attr` fields to methods (box 2)

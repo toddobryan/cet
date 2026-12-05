@@ -1,6 +1,6 @@
 ---
 name: next-session
-description: "HANDOFF. 2026-12-05: Claude WROTE cet box 4 + examples crate; Todd CONFIRMED all of decision O; committed + pushed on branch `constraints` (not main). REMIND TODD: mutation-check the new tests together. NEXT: merge (his), then formoxus's half"
+description: "HANDOFF. 2026-12-05: Claude WROTE cet box 4 + examples crate; Todd CONFIRMED all of decision O; MERGED to main (7dcaccf), CI all green. REMIND TODD: mutation-check the new tests together. NEXT: formoxus's half"
 metadata:
   type: project
 ---
@@ -14,9 +14,10 @@ See [[mutation-restore-mtime]] when doing it.
 
 Todd confirmed every item of decision O (2026-12-05), and decided a rule
 across fields (Term's dates, IsAssignedTo's due date) is `ithell`'s, not a
-struct-level `check` in `cet`. `probes/` deleted. Committed and pushed on
-branch `constraints`; `main` untouched, so formoxus's CI (which clones
-`main`) does not see it until Todd merges (box 6).
+struct-level `check` in `cet`. `probes/` deleted. Merged to `main` and
+pushed (45f1fbe, then 7dcaccf: an `allow(clippy::duplicated_attributes)` on
+the repeat test, which clippy 1.100 flags; the pinned 1.99 does not).
+formoxus's CI now sees it. CI green on every job, latest stable included.
 
 Todd: "I'm just not wrapping my brain around any of this. Go ahead and write
 the cet module. Create an examples crate … highlight decisions you made.

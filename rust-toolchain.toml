@@ -5,5 +5,5 @@
 # CI's pins in .github/workflows/ci.yml and any regenerated goldens in the
 # same commit.
 [toolchain]
-channel = "1.99.1"
+channel = "1.100.1"
 components = ["rustfmt", "clippy", "rust-src"]
