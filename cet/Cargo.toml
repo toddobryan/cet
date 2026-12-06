@@ -31,8 +31,29 @@ cet-macros = { workspace = true }
 # browser's `type=email` uses, plus SMTP's length limits. 104 lines, `no_std`,
 # one dependency (`winnow`). See CET_PLAN.md decision D.
 htmlmail = { version = "0.1.1" }
+# Only with the `serde` feature: `Ref`, `Email` and `Password` for a model
+# that crosses the wire with serde (REF_AND_REPR_DECISIONS.md, E). Off by
+# default, so a model that never uses serde never builds it.
+serde = { workspace = true, optional = true }
+# Also only with the `serde` feature: `#[cet::serde]`, which copies a model's
+# facet representation into serde's attributes (REF_AND_REPR_DECISIONS.md,
+# F). A proc macro, so it runs in the compiler and is not linked into the
+# model.
+cet-serde-macros = { workspace = true, optional = true }
+
+[features]
+serde = ["dep:serde", "dep:cet-serde-macros"]
+
+# docs.rs documents the `serde` feature's impls and `#[cet::serde]` too.
+[package.metadata.docs.rs]
+all-features = true
 
 [dev-dependencies]
 googletest = { workspace = true }
 # The constraint grammar's compile errors, spans included: `tests/ui/`.
 trybuild = { workspace = true }
+# The `serde` feature's tests: models that derive serde, written as JSON.
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+# What facet itself writes for a model, compared with serde's output.
+facet-json = { workspace = true }

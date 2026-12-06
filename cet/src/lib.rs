@@ -67,6 +67,42 @@
 //! What cannot be refused at compile time, `min` above `max` for one, is an
 //! error from [`Descriptor::of`]; [`Descriptor::verify`] finds all of a
 //! model's, for a test.
+//!
+//! # References between models
+//!
+//! [`Ref<T>`](Ref) is a model's own id and its link to another model: a key,
+//! typed by the model it names, with no database in it. A new model's id is
+//! `Ref::default()`, with no key, until a storage layer saves it.
+//!
+//! # serde
+//!
+//! With the `serde` feature (off by default), [`Email`] and [`Ref`] are
+//! `Serialize` and `Deserialize`, and [`Password`] is `Deserialize` only, so
+//! a model holding them can cross the wire with serde. See each type for
+//! its form; a `Ref`'s is only safe within one build of an app.
+//!
+//! The feature also brings `#[cet::serde]`, an attribute that writes
+//! serde's attributes from facet's, so a model says how it is represented
+//! once:
+//!
+//! ```
+//! # #[cfg(feature = "serde")] {
+//! use facet::Facet;
+//! use serde::{Deserialize, Serialize};
+//!
+//! #[cet::serde]
+//! #[derive(Facet, Serialize, Deserialize)]
+//! #[facet(tag = "type", rename_all = "snake_case")]
+//! #[repr(u8)]
+//! enum QuestionGroup {
+//!     All { questions: Vec<String> },
+//!     BigIdea { idea: u8 },
+//! }
+//!
+//! let json = serde_json::to_string(&QuestionGroup::BigIdea { idea: 5 }).unwrap();
+//! assert_eq!(json, r#"{"type":"big_idea","idea":5}"#);
+//! # }
+//! ```
 mod descriptors;
 mod grammar;
 pub mod kind;
@@ -75,7 +111,12 @@ mod private;
 
 pub use descriptors::{Bound, Check, Constraints, Descriptor, DescriptorError, Problem};
 pub use kind::Constrained;
-pub use newtypes::{Email, EmailError, Password};
+pub use newtypes::{Email, EmailError, Password, Ref};
+
+// The attribute macro, `#[cet::serde]`. A macro and the `serde` crate live
+// in different namespaces, so this does not hide `serde::…` paths.
+#[cfg(feature = "serde")]
+pub use cet_serde_macros::serde;
 
 // Reached as `$crate::__pattern!` and `$crate::__error!` from the
 // constraint grammar's `__attr!`, so the model never names `cet-macros`.

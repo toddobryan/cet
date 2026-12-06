@@ -1,9 +1,84 @@
 ---
 name: next-session
-description: "HANDOFF. 2026-12-05: Claude WROTE cet box 4 + examples crate; Todd CONFIRMED all of decision O; MERGED to main (7dcaccf), CI all green. REMIND TODD: mutation-check the new tests together. NEXT: formoxus's half"
+description: "HANDOFF. 2026-12-05 (latest): REF_AND_REPR A-J ALL DECIDED (B: DB makes ids, new model has Ref::default(), ithell B/H revised by Claude). Ref API agreed; T: Facet bound goes on new/Default/FromStr (finding 7), boxes 3-10 DONE, cet pushed; ithell edits uncommitted. Mutation check DONE. "
 metadata:
   type: project
 ---
+
+## ▶ 2026-12-05 (latest): A-J decided, Ref API agreed
+
+Todd answered A-J; all in REF_AND_REPR_DECISIONS.md. B changed what ithell
+had settled: the DATABASE makes keys. A new model has `id: Ref::default()`
+(empty key); ithell leaves id and computed fields out on create (Todd's
+sketch: `m.without_id()`), and refuses an empty key in any non-id `Ref`.
+Any string is a key; its meaning is the reader's. Two new models' ids are
+equal (accepted; compare structurally via facet). `has_key()` added. Claude
+revised ithell's B and H to match (uncommitted in ../ithell).
+
+API agreed by Todd: `new(impl Into<String>)`, `key()`, `has_key()`,
+`Default`, Clone/PartialEq/Eq/Hash/Ord/Debug with no T bound, `Display`,
+`FromStr<Err = Infallible>`. He asked for `T: Facet`: PROBED (finding 7) a
+bound ON THE STRUCT breaks facet 0.46.5's derive (E0283), so recommended it
+on new/Default/FromStr instead; he OK'd it. Box 3 DONE: 21 tests in
+cet/tests/reftype.rs + 4 ui cases ref_*.rs (no .stderr yet: one quotes
+ref.rs, so goldens come after Todd's box 4). I built a scratch stand-in
+`Ref` to check them, AGAINST [[feedback-todd-owns-the-runtime]]; Todd called
+it out, the stand-in is deleted and the rule strengthened. Box 4 DONE by Todd (reftype.rs; S settled:
+Debug bounded on T: Facet, short name via SHAPE.type_name()); goldens
+written, just ci green. Added .vscode/settings.json (copied from formoxus:
+clippy as rust-analyzer's check). Box 5 scope AGREED (decisions file, under E,
+items 1-8; T: --all-features in CI; U: tests/ui-serde/; V: Password readable
+from any JSON). Todd wants Ref's serde form to carry T's name and check it;
+W DECIDED std::any::type_name (docs: Ref's serde form
+is only safe within one run/build; store something stable instead); X
+DECIDED object {"type","key"} (nothing that looks like a RecordId). Box 5
+DONE by Claude: cet/tests/with_serde.rs (21), tests/ui-serde/ (2) + runner
+compile_fail_serde.rs, serde feature + deps in Cargo.toml, --all-features
+in justfile AND ci.yml, CLAUDE.md rule 1. NO implementation written (see
+[[feedback-todd-owns-the-runtime]]). 2026-12-06: Todd wrote all three
+serde impls (serde_impls mod per type file); 20/21 with_serde pass, only
+Ref's `expecting` text off; ui-serde goldens written and read; clippy's
+unsafe_derive_deserialize hit facet+Deserialize models (allowed in the
+test; trap 5, maybe #[cet::serde] adds the allow). Box 6 DONE, just ci green
+(2026-12-06). Box 7 scope agreed (Y facet-json
+dev-dep, Z macro adds the unsafe_derive_deserialize allow, AA tests in
+cet). Wrote cet/tests/facet_and_serde_agree.rs + tests/common/mod.rs
+(agree()): FOUND facet and serde rename_all differ (acronym variants under
+every rule; lowercase/UPPERCASE fields). Recorded under H; asked Todd
+(recommend: macro applies facet_macro_types::RenameRule per name and writes
+explicit serde renames). Todd chose option 1
+(facet's names everywhere, though he prefers serde's lowercase/UPPERCASE).
+Box 7 DONE: serde_macro.rs (14) + 8 ui-serde cases with messages in doc
+comments; plan box 8 spells out the macro for Todd. Todd asked Claude to
+SET UP cet-serde-macros (done: crate, syn 3, cet feature + re-export,
+signature + docs). Then Todd DELEGATED the body ("just go ahead and write
+this", one-time, like box 4 of constraints): Claude wrote serde_impl.rs
+(FacetKeys, Meta lists, edit in place). Box 8 DONE, just ci green, 151
+tests, 8 goldens read. Unknown rename_all rule: left to facet's derive
+(Todd). Box 9 DONE (docs, README, CLAUDE.md rules 1+3,
+ithell boxes 1-2 ticked, uncommitted there). Todd then asked for the
+mutation check (done, see [[mutation-checking]]; the reminder below is
+SATISFIED) and to commit and push cet: DONE 2026-12-06 on main. ithell's
+edits (B/H, boxes 1-2 ticked) are still UNCOMMITTED in ../ithell.
+
+## 2026-12-05 (later): Ref<T> and the representation macro, planned
+
+From an ithell session: ithell's decisions B, C, J put two things in cet,
+needed before ithell can read a model. Written as TWO files (Todd's new
+rule, [[feedback-decisions-and-plan-in-two-files]]):
+`REF_AND_REPR_DECISIONS.md` (why, settled points, A-J open with
+recommendations, traps) and `REF_AND_REPR_PLAN.md` (10 flat boxes).
+Box 1 (Claude's probes) DONE the same session, six findings in the
+decisions file: Ref<Self> derives and terminates; T from
+`type_params[0]`, compared by `Shape.id` (pointers differ); PhantomData<fn()
+-> T> works; transparent impossible (one field max, skip doesn't help);
+macro below #[derive] is SILENTLY wrong; its #[serde] must go AFTER the
+derive (legacy_derive_helpers). Next: Todd decides A-J (box 2). Notable: cet has NO serde today, so `Email` can't be in a
+serde model yet (decision E: optional `serde` feature); the macro needs
+`syn`, so its own proc-macro crate behind that feature (F). UNCOMMITTED,
+along with a CLAUDE.md "Plans" entry.
+
+The older section below still stands, including the reminder.
 
 ## ▶ 2026-12-05 (late): box 4 written by Claude, CONFIRMED, pushed
 

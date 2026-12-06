@@ -1,0 +1,5 @@
+error: `#[cet::serde]` takes no arguments; write the representation in `#[facet(…)]`
+ --> tests/ui-serde/macro_with_arguments.rs:9:14
+  |
+9 | #[cet::serde(rename_all = "snake_case")]
+  |              ^^^^^^^^^^^^^^^^^^^^^^^^^

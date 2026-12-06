@@ -1,0 +1,5 @@
+error: `#[cet::serde]` goes on a struct or an enum
+ --> tests/ui-serde/macro_on_a_function.rs:6:1
+  |
+6 | fn not_a_model() {}
+  | ^^^^^^^^^^^^^^^^^^^

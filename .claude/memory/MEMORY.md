@@ -4,11 +4,12 @@
 
 ## Start here / how Todd works
 Copied from formoxus's memory on 2026-12-04; where they say "formoxus", read "this repo" too.
-- [**START HERE: next session**](next_session.md) — 2026-12-05: box 4 + examples written, O confirmed, merged to main; REMIND Todd: mutation-check tests
+- [**START HERE: next session**](next_session.md) — 2026-12-05: REF_AND_REPR A-J DECIDED (B: DB makes ids, Ref::default() until saved); boxes 1-10 DONE, committed + pushed 2026-12-06; tests mutation-checked
 - [User role](user_role.md) — Todd writes core library code; I write tests, plans, memory, investigate; he edits the same files concurrently — re-read first
-- [Todd owns the runtime](feedback_todd_owns_the_runtime.md) — plans give what, why, traps; no finished code unless he asks; tests ahead: NO implementation; docs + dev-facing messages are MINE
+- [Todd owns the runtime](feedback_todd_owns_the_runtime.md) — RECURRING: NO scratch stand-in of code he will write, not even "to check tests"; plans give what, why, traps; no finished code unless he asks; tests ahead: NO implementation; docs + dev-facing messages are MINE
 - [Show scope before writing code](feedback_show_scope_before_writing_code.md) — RECURRING: a "yeah" is not approval to write code; say what would change, then wait
 - [Reply format](feedback_numbered_not_bulleted.md) — replies: NUMBERS for him to act on, LETTERS to respond to, no bullets
+- [Decisions and plan in two files](feedback_decisions_and_plan_in_two_files.md) — FOO_DECISIONS.md (why) + FOO_PLAN.md (flat boxes), open side by side; never nest boxes
 - [Plan task-list format](feedback_plan_task_list_format.md) — plans render in VS Code preview: `- [ ] **N.** …` + blank line before lists
 - [Plans spell out the why](feedback_plans_spell_out_the_why.md) — steps Todd implements get full plain sentences, not telegraphic shorthand
 - [Straight double quotes](feedback_straight_quotes.md) — emitted text quotes values with straight double quotes, never curly or single
@@ -22,6 +23,7 @@ Copied from formoxus's memory on 2026-12-04; where they say "formoxus", read "th
 
 ## Gotchas
 - [Toolchain pin & goldens](toolchain_pin_and_goldens.md) — 1.100.1 + rust-src pinned (bumped 2026-12-05, with apcsp); a golden flips on another stable OR missing rust-src
+- [Mutation checking](mutation_checking.md) — cargo-mutants INSTALLED 2026-12-06, use it; cet's first check done, 2 accepted survivors
 - [Mutation restore keeps the mutant](mutation_restore_mtime.md) — restoring a file by moving a backup back leaves an old mtime; touch it
 - [Scratch copies need their own target](scratch_copies_need_their_own_target.md) — a copy sharing the repo's `target` reads stale builds as fresh
 - [facet 0.50 compatibility](facet_050_compatibility.md) — stay on 0.46.5 until 0.50 is stable; rc.7 changes `Attr` fields to methods (box 2)

@@ -33,9 +33,10 @@ jobs:
           toolchain: "1.100.1"
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@nextest
-      # nextest skips doctests, so they run separately.
-      - run: cargo nextest run --workspace
-      - run: cargo test --doc --workspace
+      # nextest skips doctests, so they run separately. `--all-features`:
+      # cet's `serde` feature has tests of its own (REF_AND_REPR_DECISIONS.md, E).
+      - run: cargo nextest run --workspace --all-features
+      - run: cargo test --doc --workspace --all-features
 
   lint:
     name: fmt + clippy
@@ -48,7 +49,9 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
+      # Both ways: code behind a feature can leave an import unused without it.
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
 
   docs:
     name: rustdoc
@@ -59,7 +62,7 @@ jobs:
         with:
           toolchain: "1.100.1"
       - uses: Swatinem/rust-cache@v2
-      - run: cargo doc --workspace --no-deps --document-private-items
+      - run: cargo doc --workspace --no-deps --document-private-items --all-features
         env:
           RUSTDOCFLAGS: -D warnings
 
@@ -72,7 +75,9 @@ jobs:
         with:
           toolchain: "1.90"
       - uses: Swatinem/rust-cache@v2
+      # Both ways: a dependent may or may not turn on cet's `serde`.
       - run: cargo +1.90 check -p cet -p cet-macros
+      - run: cargo +1.90 check -p cet --features serde
 
   latest:
     name: latest stable (non-gating)
@@ -88,5 +93,5 @@ jobs:
         with:
           components: clippy, rust-src
       - uses: Swatinem/rust-cache@v2
-      - run: cargo +stable test --workspace
-      - run: cargo +stable clippy --workspace --all-targets -- -D warnings
+      - run: cargo +stable test --workspace --all-features
+      - run: cargo +stable clippy --workspace --all-targets --all-features -- -D warnings

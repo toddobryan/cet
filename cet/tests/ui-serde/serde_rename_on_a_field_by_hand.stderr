@@ -1,0 +1,5 @@
+error: `#[cet::serde]` writes serde's `rename` from `#[facet(rename)]`; remove it from `#[serde(…)]` and write it only in `#[facet(…)]`
+  --> tests/ui-serde/serde_rename_on_a_field_by_hand.rs:12:13
+   |
+12 |     #[serde(rename = "ID")]
+   |             ^^^^^^

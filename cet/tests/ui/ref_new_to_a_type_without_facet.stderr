@@ -1,0 +1,11 @@
+error[E0599]: the associated function or constant `new` exists for struct `cet::Ref<NotFacet>`, but its trait bounds were not satisfied
+ --> tests/ui/ref_new_to_a_type_without_facet.rs:9:30
+  |
+6 | struct NotFacet;
+  | --------------- doesn't satisfy `NotFacet: facet_core::Facet<'f>`
+...
+9 |     let _ = Ref::<NotFacet>::new("abc123");
+  |                              ^^^ associated function or constant cannot be called on `cet::Ref<NotFacet>` due to unsatisfied trait bounds
+  |
+  = note: the following trait bounds were not satisfied:
+          `NotFacet: facet_core::Facet<'f>`

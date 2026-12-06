@@ -1,0 +1,22 @@
+error[E0277]: the trait bound `for<'f> NotFacet: facet_core::Facet<'f>` is not satisfied
+ --> tests/ui/ref_parse_to_a_type_without_facet.rs:7:22
+  |
+7 |     let _ = "abc123".parse::<Ref<NotFacet>>();
+  |                      ^^^^^ unsatisfied trait bound
+  |
+help: the trait `for<'f> facet_core::Facet<'f>` is not implemented for `NotFacet`
+ --> tests/ui/ref_parse_to_a_type_without_facet.rs:4:1
+  |
+4 | struct NotFacet;
+  | ^^^^^^^^^^^^^^^
+  = help: the following other types implement trait `facet_core::Facet<'facet>`:
+            `!` implements `facet_core::Facet<'_>`
+            `&'a T` implements `facet_core::Facet<'a>`
+            `&'a mut T` implements `facet_core::Facet<'a>`
+            `()` implements `facet_core::Facet<'_>`
+            `(T0, T1)` implements `facet_core::Facet<'a>`
+            `(T0, T1, T2)` implements `facet_core::Facet<'a>`
+            `(T0, T1, T2, T3)` implements `facet_core::Facet<'a>`
+            `(T0,)` implements `facet_core::Facet<'a>`
+          and $N others
+  = note: required for `cet::Ref<NotFacet>` to implement `FromStr`

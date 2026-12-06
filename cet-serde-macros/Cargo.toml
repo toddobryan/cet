@@ -1,0 +1,36 @@
+[package]
+name = "cet-serde-macros"
+description = "The `#[cet::serde]` attribute: a facet model's representation, copied into serde's attributes. Not useful on its own — depend on `cet` with its `serde` feature instead"
+keywords = ["facet", "serde", "macros"]
+categories = ["development-tools", "encoding"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+proc-macro = true
+
+[lints]
+workspace = true
+
+# Built only with cet's `serde` feature (REF_AND_REPR_DECISIONS.md, F), and
+# only for the compiler: none of these is linked into a model's binary.
+# Unlike `cet-macros`, this one reads a whole struct or enum, so it uses
+# `syn`; a dev who turns the feature on builds serde's derive, which already
+# brings in the same `syn`.
+[dependencies]
+# The item the attribute sits on: its attributes, variants and fields.
+# Version 3, the one `serde_derive` uses, so the build has one `syn`, not two.
+# `full` to parse any item, so that the macro on a function gets this
+# crate's error rather than syn's, and every expression facet allows as a
+# key's value (`invariants = Email::is_valid`).
+syn = { version = "3.0.10", features = ["full"] }
+quote = { version = "1.0.47" }
+proc-macro2 = { version = "1.0.107" }
+# facet's own `rename_all` rules (`RenameRule::parse` and `.apply`), so each
+# name serde writes is the one facet writes (H's decision). Pinned in the
+# workspace, beside `facet`.
+facet-macro-types = { workspace = true }

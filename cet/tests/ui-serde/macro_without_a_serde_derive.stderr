@@ -1,0 +1,7 @@
+error: `#[cet::serde]` must be written above the `#[derive(…)]` that names `Serialize` or `Deserialize`; it sees no such derive below it
+ --> tests/ui-serde/macro_without_a_serde_derive.rs:9:1
+  |
+9 | #[cet::serde]
+  | ^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `cet::serde` (in Nightly builds, run with -Z macro-backtrace for more info)

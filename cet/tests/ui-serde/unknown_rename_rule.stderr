@@ -1,0 +1,5 @@
+error: unknown #[facet(rename_all = "...")] rule: `Title Case`. Valid options: camelCase, snake_case, kebab-case, PascalCase, SCREAMING_SNAKE_CASE, SCREAMING-KEBAB-CASE, lowercase, UPPERCASE
+ --> tests/ui-serde/unknown_rename_rule.rs:9:9
+  |
+9 | #[facet(rename_all = "Title Case")]
+  |         ^^^^^^^^^^

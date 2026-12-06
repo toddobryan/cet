@@ -20,6 +20,9 @@ struct Account {
 - **`Email`**: a valid email address by the rule a browser's
   `<input type=email>` uses (WHATWG), plus SMTP's length limits.
 - **`Password`**: a string whose `Debug` never shows it.
+- **`Ref<T>`**: a model's id, or its link to another model: a key, typed
+  by the model it names, with no database in it. A new model's id is
+  `Ref::default()`, with no key, until a storage layer saves it.
 
 ## Constraints
 
@@ -62,6 +65,40 @@ model in a test, for what compiles but cannot hold (`min` above `max`).
 `examples/` has models from apcsp and formoxus written this way, and the
 design is [`MODEL_CONSTRAINTS_PLAN.md`](MODEL_CONSTRAINTS_PLAN.md).
 
+## serde
+
+With the `serde` feature (off by default), `Email` and `Ref` are
+`Serialize` and `Deserialize`, and `Password` is `Deserialize` only, so it
+can be read from a form but never written. A `Ref` is written as
+`{"type": …, "key": …}`, with its type's full Rust path, and refused if
+read back as another type; that path changes when a model moves or the
+toolchain does, so a `Ref`'s serde form is only for one build of an app,
+between a browser and a server built together. To keep a reference, store
+its key.
+
+The feature also brings `#[cet::serde]`, so a model says how it is
+represented once, in facet's attribute, and serde writes the same form:
+
+```rust
+use facet::Facet;
+use serde::{Deserialize, Serialize};
+
+#[cet::serde]
+#[derive(Facet, Serialize, Deserialize)]
+#[facet(tag = "type", rename_all = "snake_case")]
+#[repr(u8)]
+enum QuestionGroup {
+    All { questions: Vec<String> },
+    BigIdea { idea: u8 },
+}
+```
+
+It copies `tag`, `content`, `untagged` and `rename`, and turns
+`rename_all` into a `rename` for each name, made by facet's rule, since
+facet and serde split acronyms differently. It goes above the derive. The
+same keys written in `#[serde(…)]` as well are a compile error. The
+design is [`REF_AND_REPR_DECISIONS.md`](REF_AND_REPR_DECISIONS.md).
+
 [formoxus](https://github.com/toddobryan/formoxus) gives every `cet` type a
 form field and widget, so a model holding one becomes a form with nothing
 more to write.
@@ -70,6 +107,8 @@ more to write.
 
 - `cet`: the types, the constraint grammar and its reader.
 - `cet-macros`: proc macros behind the grammar. Not used directly.
+- `cet-serde-macros`: `#[cet::serde]`, through `cet`'s `serde` feature.
+  Not used directly.
 - `examples` (`cet-examples`, not published): real models with constraints,
   read back in its tests.
 

@@ -14,6 +14,8 @@ cet/         — the types (`Email`, `Password`), the constraint grammar
                (`__attr!` in grammar.rs, `Constrained` and its kinds in
                kind.rs) and its reader (`Descriptor`, descriptors/)
 cet-macros/  — proc macros the grammar calls: `__pattern!`, `__error!`; no syn
+cet-serde-macros/ — `#[cet::serde]`, re-exported by `cet` with its `serde`
+               feature; uses syn
 examples/    — `cet-examples`, unpublished: apcsp and formoxus models with
                constraints, read back in tests/models.rs
 ```
@@ -22,15 +24,17 @@ examples/    — `cet-examples`, unpublished: apcsp and formoxus models with
 
 1. **A models crate depends on this one, so it stays small.** `facet`,
    `facet-reflect` (without its `regex` feature), `htmlmail` and
-   `cet-macros`, nothing else at run time. No form library,
+   `cet-macros`, nothing else, except `serde` and `cet-serde-macros`
+   behind the optional `serde` feature (off by default). No form library,
    database or regex engine reaches a model through `cet` (`cet-macros`'
-   `regress` runs in the compiler only).
+   `regress` and `cet-serde-macros`' `syn` run in the compiler only).
 2. **No reader owns `cet`.** A rule that is only formoxus's (wording,
    rendering) or only `ithell`'s belongs in that crate. `cet` says what is
    true of the data.
 3. **The models stay plain.** Constraints are written
-   `#[facet(cet::…)]` (decision M in the plan); there is no `cet` derive or
-   attribute macro.
+   `#[facet(cet::…)]` (decision M in the plan); there is no `cet` derive.
+   The one attribute macro, `#[cet::serde]` (behind the `serde` feature),
+   adds nothing of its own: it writes serde's attributes from facet's.
 
 ## Plans
 
@@ -38,6 +42,11 @@ examples/    — `cet-examples`, unpublished: apcsp and formoxus models with
 - `MODEL_CONSTRAINTS_PLAN.md`: the constraint grammar and reader. Its other
   half, how formoxus applies them, is `formoxus/MODEL_CONSTRAINTS_PLAN.md`
   in the formoxus repo; the two share decision letters.
+- `REF_AND_REPR_DECISIONS.md` and `REF_AND_REPR_PLAN.md`: `Ref<T>` and the
+  macro that copies a type's facet representation into serde, both needed
+  by ithell before it can read a model (ithell's `ITHELL_PLAN.md` boxes 1
+  and 2). DONE 2026-12-06. The decisions (why) and the plan (the boxes)
+  are two files so both can be open at once.
 
 ## How Todd works
 
@@ -50,12 +59,15 @@ on, letters for him to answer.
 ## Testing
 
 `googletest` (`#[gtest]`, `expect_that!`) throughout. trybuild goldens pin
-compile errors, spans included, in `cet-macros/tests/ui/` and
-`cet/tests/ui/`; regenerate with `TRYBUILD=overwrite`, then read the diff.
+compile errors, spans included, in `cet-macros/tests/ui/`,
+`cet/tests/ui/` and `cet/tests/ui-serde/` (the `serde` feature's, run only
+with it on); regenerate with `TRYBUILD=overwrite`, then read the diff.
 The toolchain is pinned (`rust-toolchain.toml`) because goldens depend on
 it; keep it equal to formoxus's.
 
-`just ci` runs fmt, clippy, tests, docs and the MSRV check. Run `just hooks`
+`just ci` runs fmt, clippy, tests, docs and the MSRV check, all with
+`--all-features` (MSRV both with and without `serde`); `.github/workflows/ci.yml`
+repeats the same commands, so change both together. Run `just hooks`
 once per clone for the pre-commit fmt check.
 
 ## `.claude/memory/`

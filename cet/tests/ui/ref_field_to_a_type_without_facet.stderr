@@ -1,0 +1,28 @@
+error[E0277]: the trait bound `NotFacet: Facet<'_>` is not satisfied
+ --> tests/ui/ref_field_to_a_type_without_facet.rs:8:10
+  |
+8 | #[derive(Facet)]
+  |          ^^^^^ unsatisfied trait bound
+  |
+help: the trait `Facet<'_>` is not implemented for `NotFacet`
+ --> tests/ui/ref_field_to_a_type_without_facet.rs:6:1
+  |
+6 | struct NotFacet;
+  | ^^^^^^^^^^^^^^^
+  = help: the following other types implement trait `Facet<'facet>`:
+            `!` implements `Facet<'_>`
+            `&'a T` implements `Facet<'a>`
+            `&'a mut T` implements `Facet<'a>`
+            `()` implements `Facet<'_>`
+            `(T0, T1)` implements `Facet<'a>`
+            `(T0, T1, T2)` implements `Facet<'a>`
+            `(T0, T1, T2, T3)` implements `Facet<'a>`
+            `(T0,)` implements `Facet<'a>`
+          and $N others
+  = note: required for `cet::Ref<NotFacet>` to implement `Facet<'_>`
+note: required by a bound in `shape_of`
+ --> $CARGO/facet-core-$VERSION/src/lib.rs
+  |
+  | pub const fn shape_of<'a, T: Facet<'a>>() -> &'static Shape {
+  |                              ^^^^^^^^^ required by this bound in `shape_of`
+  = note: this error originates in the derive macro `Facet` (in Nightly builds, run with -Z macro-backtrace for more info)

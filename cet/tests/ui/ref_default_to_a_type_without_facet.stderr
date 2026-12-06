@@ -1,0 +1,17 @@
+error[E0599]: the associated function or constant `default` exists for struct `cet::Ref<NotFacet>`, but its trait bounds were not satisfied
+ --> tests/ui/ref_default_to_a_type_without_facet.rs:7:30
+  |
+4 | struct NotFacet;
+  | --------------- doesn't satisfy `NotFacet: facet_core::Facet<'f>`
+...
+7 |     let _ = Ref::<NotFacet>::default();
+  |                              ^^^^^^^ associated function or constant cannot be called on `cet::Ref<NotFacet>` due to unsatisfied trait bounds
+  |
+ ::: src/newtypes/reftype.rs
+  |
+  | pub struct Ref<T> {
+  | ----------------- doesn't satisfy `cet::Ref<NotFacet>: Default`
+  |
+  = note: the following trait bounds were not satisfied:
+          `NotFacet: facet_core::Facet<'f>`
+          which is required by `cet::Ref<NotFacet>: Default`

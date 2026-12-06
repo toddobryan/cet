@@ -1,0 +1,5 @@
+error: `#[cet::serde]` writes serde's `tag` from `#[facet(tag)]`; remove it from `#[serde(…)]` and write it only in `#[facet(…)]`
+  --> tests/ui-serde/serde_tag_by_hand.rs:12:9
+   |
+12 | #[serde(tag = "type")]
+   |         ^^^

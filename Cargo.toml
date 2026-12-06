@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["cet", "cet-macros", "examples"]
+members = ["cet", "cet-macros", "cet-serde-macros", "examples"]
 
 # Shared by both published crates, so a version bump or a license change is
 # one edit rather than two that can drift.
@@ -48,11 +48,24 @@ facet = { version = "0.46.5" }
 # own `reflect` feature turns that on, and a regex engine must not reach a
 # model through `cet` (CLAUDE.md, rule 1). Same version as `facet`.
 facet-reflect = { version = "0.46.5", default-features = false, features = ["std"] }
+# `#[cet::serde]`'s rename rules, the ones facet's derive applies. Pinned
+# EXACTLY, unlike `facet`: a rule that changes in a patch release would make
+# serde and facet write different names. Bump it with `facet`.
+facet-macro-types = { version = "=0.46.5" }
 googletest = { version = "0.14.3" }
 # Must stay the version formoxus uses: `cet-macros` checks a model's
 # `pattern` with it, and formoxus matches values with it.
 regress = { version = "0.12.0" }
 trybuild = { version = "1.0.116" }
+# cet's optional `serde` feature (REF_AND_REPR_DECISIONS.md, E): its impls
+# are written by hand, so no `derive` here; tests add it.
+serde = { version = "1.0.229" }
+serde_json = { version = "1.0.154" }
+# Tests only: facet's own JSON writer, to check that a model's serde form and
+# its facet form agree (REF_AND_REPR_DECISIONS.md, box 7). 0.46.1 is the
+# last release on facet 0.46.
+facet-json = { version = "0.46.1" }
 # The `version` is required as well as the `path`: on publish cargo strips the
 # path and the released `cet` resolves its macros from crates.io.
 cet-macros = { path = "cet-macros", version = "0.1.0" }
+cet-serde-macros = { path = "cet-serde-macros", version = "0.1.0" }

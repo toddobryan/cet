@@ -1,0 +1,5 @@
+error: `#[cet::serde]` writes serde's `rename_all` from `#[facet(rename_all)]`; remove it from `#[serde(…)]` and write it only in `#[facet(…)]`
+  --> tests/ui-serde/serde_rename_all_by_hand.rs:13:9
+   |
+13 | #[serde(rename_all = "snake_case")]
+   |         ^^^^^^^^^^

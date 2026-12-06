@@ -23,7 +23,9 @@ use facet::Facet;
 /// [`Email::new`] and [`FromStr`] run it, and so does facet, through
 /// `#[facet(invariants)]`, whenever it builds one (facet-json reading a
 /// model, say). Facet sees it as `transparent`, so it serializes as a plain
-/// string.
+/// string. With the `serde` feature it is `Serialize` and `Deserialize` the
+/// same way, as its text, and serde runs the check too: an invalid address
+/// is refused with [`EmailError`]'s message.
 ///
 /// `Ord` and `Hash` are there so a `BTreeSet<Email>` or a `HashSet<Email>`
 /// works.
@@ -117,3 +119,29 @@ impl Display for EmailError {
 }
 
 impl Error for EmailError {}
+
+#[cfg(feature = "serde")]
+mod serde_impls {
+    use super::Email;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    impl Serialize for Email {
+        fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+        where
+            S: Serializer,
+        {
+            serializer.serialize_str(&self.0)
+        }
+    }
+
+    impl<'de> Deserialize<'de> for Email {
+        fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+        where
+            D: Deserializer<'de>,
+        {
+            let val = String::deserialize(deserializer)?;
+
+            Email::new(&val).map_err(serde::de::Error::custom)
+        }
+    }
+}

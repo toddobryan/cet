@@ -4,7 +4,7 @@
 //! The compile errors are in `tests/ui/` (`compile_fail.rs`).
 
 use std::cmp::Ordering::{Equal, Greater, Less};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use cet::{Constraints, Descriptor, DescriptorError, Email, Password, Problem};
 use facet::{Facet, Field, Shape, Type, UserType};
@@ -238,6 +238,7 @@ fn a_check_is_called_with_the_fields_value() {
     );
     expect_that!(check.call(Peek::new(&"ab".to_string())), ok(eq(&())));
     expect_that!(check.field_type(), eq(String::SHAPE));
+    expect_that!(format!("{check:?}"), eq("Check(on String)"));
 }
 
 #[gtest]
@@ -448,6 +449,10 @@ struct Broken {
     crossed: u8,
     #[facet(cet::min = 3, cet::max = 3)]
     exactly_three: u8,
+    #[facet(cet::min_length = 3, cet::max_length = 3)]
+    exactly_three_long: String,
+    #[facet(cet::min_items = 2, cet::max_items = 2)]
+    exactly_two_items: Vec<u8>,
     #[facet(cet::min_length = 10, cet::max_length = 2)]
     crossed_length: String,
     #[facet(cet::min_items = 4, cet::max_items = 1)]
@@ -469,6 +474,10 @@ fn a_key_written_twice_is_refused() {
         problem("repeated_flag"),
         eq(&Problem::Repeated { key: "unique" })
     );
+    expect_that!(
+        problem("repeated").to_string(),
+        eq("`cet::min` is written twice")
+    );
 }
 
 #[gtest]
@@ -484,6 +493,18 @@ fn a_min_above_its_max_is_refused() {
 fn a_min_equal_to_its_max_is_one_value() {
     expect_that!(
         Descriptor::of(field(Broken::SHAPE, "exactly_three")).is_ok(),
+        eq(true)
+    );
+}
+
+#[gtest]
+fn a_length_or_a_count_equal_to_its_max_is_one_value() {
+    expect_that!(
+        Descriptor::of(field(Broken::SHAPE, "exactly_three_long")).is_ok(),
+        eq(true)
+    );
+    expect_that!(
+        Descriptor::of(field(Broken::SHAPE, "exactly_two_items")).is_ok(),
         eq(true)
     );
 }
@@ -603,6 +624,14 @@ struct Course {
     code: String,
     units: Vec<Unit>,
     head: Option<Box<Teacher>>,
+    rooms_by_code: BTreeMap<String, Room>,
+}
+
+/// Reached only as a map's value.
+#[derive(Facet)]
+struct Room {
+    #[facet(cet::min = 9, cet::max = 1)]
+    seats: u8,
 }
 
 #[derive(Facet)]
@@ -643,6 +672,9 @@ fn verify_finds_every_error_in_every_nested_type() {
             ),
             eq(
                 "`Teacher.rooms`: `cet::min_items = 2` is above `cet::max_items = 1`, so no value can satisfy both"
+            ),
+            eq(
+                "`Room.seats`: `cet::min = 9` is above `cet::max = 1`, so no value can satisfy both"
             ),
         ]
     );

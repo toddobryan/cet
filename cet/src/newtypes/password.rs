@@ -27,6 +27,15 @@ use facet::Facet;
 /// is what a form needs to send it, and it means serializing a model sends
 /// the password too: hash it before storing it.
 ///
+/// With the `serde` feature, it is `Deserialize`, from a string, kept
+/// exactly as given, so a server can read it from a form. It is not
+/// `Serialize`: serde has no way to write it, so a password cannot be sent
+/// on by mistake. A model that derives `Serialize` and holds a `Password`
+/// does not compile. rustc's hint there, "check whether the crate offers a
+/// `serde` feature flag", is misleading: the feature is on, and `Password`
+/// is left out of it on purpose. Write a model without the password, or
+/// mark the field `#[serde(skip_serializing)]`.
+///
 /// ```
 /// use cet::Password;
 ///
@@ -54,5 +63,22 @@ impl Password {
 impl Debug for Password {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         f.write_str("Password(\"***\")")
+    }
+}
+
+#[cfg(feature = "serde")]
+mod serde_impls {
+    use super::Password;
+    use serde::{Deserialize, Deserializer};
+
+    impl<'de> Deserialize<'de> for Password {
+        fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+        where
+            D: Deserializer<'de>,
+        {
+            let val = String::deserialize(deserializer)?;
+
+            Ok(Password::new(val))
+        }
     }
 }
