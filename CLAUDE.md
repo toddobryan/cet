@@ -65,8 +65,8 @@ with it on); regenerate with `TRYBUILD=overwrite`, then read the diff.
 The toolchain is pinned (`rust-toolchain.toml`) because goldens depend on
 it; keep it equal to formoxus's.
 
-`just ci` runs fmt, clippy, tests, docs and the MSRV check, all with
-`--all-features` (MSRV both with and without `serde`); `.github/workflows/ci.yml`
+`just ci` runs fmt, clippy, tests and docs, all with `--all-features`
+(no MSRV check while the floor, 1.100, equals the pin); `.github/workflows/ci.yml`
 repeats the same commands, so change both together. Run `just hooks`
 once per clone for the pre-commit fmt check.
 

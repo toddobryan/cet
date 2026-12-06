@@ -1,5 +1,7 @@
 # Everything CI runs, in CI's order, so a red build is reproducible locally.
-ci: fmt clippy test docs msrv
+# No `msrv`: the floor (Cargo.toml) equals the pinned toolchain, so the
+# pinned jobs already check it. Add it back once the pin moves past 1.100.
+ci: fmt clippy test docs
 
 fmt:
     cargo fmt --all --check
@@ -17,12 +19,6 @@ test:
 
 docs:
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --all-features
-
-# The floor Cargo.toml claims. `check`, not `test`: dev-dependencies are ours,
-# not a dependent's. Both ways: a dependent may or may not turn on `serde`.
-msrv:
-    cargo +1.90 check -p cet -p cet-macros
-    cargo +1.90 check -p cet --features serde
 
 # Once per clone: the pre-commit hook checks formatting.
 hooks:

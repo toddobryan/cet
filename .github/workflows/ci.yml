@@ -20,8 +20,13 @@ env:
 # AND spans, so on floating `stable` this repo could go red with no change
 # from anyone. The gating jobs pin; the `latest` job floats without gating.
 # The pin is rust-toolchain.toml's, repeated here; keep the two equal.
-# Because that file overrides whatever toolchain a job installs, the msrv and
-# latest jobs name theirs with `cargo +…`.
+# Because that file overrides whatever toolchain a job installs, the latest
+# job names its own with `cargo +…`.
+#
+# No msrv job: the floor in Cargo.toml (1.100) equals the pin, so the gating
+# jobs check it. When the pin moves past it, add one back that runs
+# `cargo +<floor> check -p cet -p cet-macros` and the same with
+# `--features serde` (a dependent may or may not turn it on).
 jobs:
   test:
     name: test
@@ -65,19 +70,6 @@ jobs:
       - run: cargo doc --workspace --no-deps --document-private-items --all-features
         env:
           RUSTDOCFLAGS: -D warnings
-
-  msrv:
-    name: msrv 1.90
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: "1.90"
-      - uses: Swatinem/rust-cache@v2
-      # Both ways: a dependent may or may not turn on cet's `serde`.
-      - run: cargo +1.90 check -p cet -p cet-macros
-      - run: cargo +1.90 check -p cet --features serde
 
   latest:
     name: latest stable (non-gating)
