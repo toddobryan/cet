@@ -5,7 +5,15 @@ metadata:
   type: project
 ---
 
-## ▶ 2026-12-05 (latest): A-J decided, Ref API agreed
+## ▶ 2026-12-06 (latest): cet's REF_AND_REPR work is DONE and pushed
+
+Nothing open in cet. Todd switched to ithell (2026-12-06), which can now
+use `cet::Ref` and `#[cet::serde]`. cet is published only after ithell's
+first table uses them ([[publishing-cet]]). ithell's own edits from these
+sessions (B/H revised, boxes 1-2 ticked, the plan/decisions split) are
+still uncommitted in ../ithell.
+
+## ▶ 2026-12-05: A-J decided, Ref API agreed
 
 Todd answered A-J; all in REF_AND_REPR_DECISIONS.md. B changed what ithell
 had settled: the DATABASE makes keys. A new model has `id: Ref::default()`

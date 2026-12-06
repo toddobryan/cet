@@ -14,6 +14,7 @@ Copied from formoxus's memory on 2026-12-04; where they say "formoxus", read "th
 - [Plans spell out the why](feedback_plans_spell_out_the_why.md) — steps Todd implements get full plain sentences, not telegraphic shorthand
 - [Straight double quotes](feedback_straight_quotes.md) — emitted text quotes values with straight double quotes, never curly or single
 - [Dev vs user](dev_vs_user_vocabulary.md) — "dev" builds an app, "user" uses that app; correct Todd when he slips
+- [Check unpushed before push](feedback_check_unpushed_before_push.md) — `git log origin/main..HEAD` first; a push sends older unpushed commits too
 - [No PR per change](no_pr_per_change.md) — commit/push only when told; memory rides along mid-work, but at END of a session commit+push it by default; `just hooks` once per clone
 - [Hard to misuse, then docs](feedback_hard_to_misuse.md) — a wrong use that compiles: reshape the API so it takes effort; docs are the fallback
 - [One function, not two](feedback_one_function_not_two.md) — extend an existing function over adding a near-duplicate
