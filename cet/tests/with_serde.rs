@@ -18,6 +18,7 @@ use facet::Facet;
 use googletest::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use serde_test::{Token, assert_de_tokens, assert_de_tokens_error, assert_ser_tokens};
 
 #[derive(Facet)]
 struct Question {
@@ -59,6 +60,26 @@ fn a_ref_is_written_as_its_type_and_key() {
         value,
         eq(&json!({ "type": type_name::<Question>(), "key": "abc123" }))
     );
+}
+
+#[gtest]
+fn a_ref_is_a_struct_of_two_fields_to_serde() {
+    // What JSON shows as an object is a struct named `Ref` to serde, so a
+    // format that writes structs by position (bincode) keeps both fields.
+    let tokens = [
+        Token::Struct {
+            name: "Ref",
+            len: 2,
+        },
+        Token::Str("type"),
+        Token::Str(type_name::<Question>()),
+        Token::Str("key"),
+        Token::Str("abc123"),
+        Token::StructEnd,
+    ];
+    let r = Ref::<Question>::new("abc123");
+    assert_ser_tokens(&r, &tokens);
+    assert_de_tokens(&r, &tokens);
 }
 
 #[gtest]
@@ -200,6 +221,19 @@ fn an_email_that_is_not_a_string_is_refused() {
     expect_that!(read, err(anything()));
 }
 
+#[gtest]
+fn an_email_is_a_plain_string_to_serde() {
+    // JSON writes a newtype struct as its contents, so only serde's own
+    // tokens show that an `Email` is a string, not a newtype around one.
+    // A format that marks newtypes (RON) would otherwise disagree with
+    // facet's `transparent`.
+    let email = Email::new("ada@example.org").unwrap();
+    assert_ser_tokens(&email, &[Token::Str("ada@example.org")]);
+    assert_de_tokens(&email, &[Token::Str("ada@example.org")]);
+    assert_de_tokens(&email, &[Token::String("ada@example.org")]);
+    assert_de_tokens_error::<Email>(&[Token::Str("nope")], &EmailError.to_string());
+}
+
 // ── Password: read, never written ────────────────────────────────────────
 
 #[gtest]
@@ -213,6 +247,13 @@ fn a_password_is_read_exactly() {
 fn a_password_that_is_not_a_string_is_refused() {
     let read = serde_json::from_str::<Password>("12");
     expect_that!(read, err(anything()));
+}
+
+#[gtest]
+fn a_password_is_a_plain_string_to_serde() {
+    let password = Password::new(" correct horse ".into());
+    assert_de_tokens(&password, &[Token::Str(" correct horse ")]);
+    assert_de_tokens(&password, &[Token::String(" correct horse ")]);
 }
 
 // Writing a `Password` does not compile: `tests/ui-serde/`.

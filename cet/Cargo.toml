@@ -55,5 +55,7 @@ trybuild = { workspace = true }
 # The `serde` feature's tests: models that derive serde, written as JSON.
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
+# The exact calls each serde impl makes, beyond what JSON shows.
+serde_test = { workspace = true }
 # What facet itself writes for a model, compared with serde's output.
 facet-json = { workspace = true }

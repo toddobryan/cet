@@ -1,6 +1,6 @@
 ---
 name: mutation-checking
-description: "cargo-mutants INSTALLED by Todd 2026-12-06, use it for future mutation checks; the 2026-12-06 hand check of cet (60 mutants) and its two accepted survivors"
+description: "cargo-mutants INSTALLED by Todd 2026-12-06, use it for future mutation checks; the 2026-12-06 hand check of cet (60 mutants) and its one accepted (equivalent) survivor"
 metadata:
   type: project
 ---
@@ -15,13 +15,15 @@ installed): 60 mutants over the reader, grammar, Email, Password, Ref and
 tests (equal min/max counts, Repeated's message, Check's Debug, a map's
 values in verify, unique_together's first field, Ref parse not trimming,
 a duplicate field in Ref's serde form, r# names and a variant's
-rename_all through the macro). Two accepted survivors:
+rename_all through the macro). Survivors:
 
 1. `Walk` skipping `Def::Option` is EQUIVALENT: facet gives `Option` a user
    enum shape, so the walk reaches its contents through `Some`.
-2. `Email` serialized with `serialize_newtype_struct` instead of
-   `serialize_str` is invisible through JSON; only a format that marks
-   newtypes (RON, `serde_test`) would see it. No such dev-dependency yet.
+2. (No longer a survivor.) `Email` serialized with
+   `serialize_newtype_struct` instead of `serialize_str` is invisible
+   through JSON. Todd OK'd `serde_test` as a dev-dependency (2026-12-06);
+   `with_serde.rs` now checks Email, Password and Ref by serde tokens, and
+   kills it.
 
 Restoring a mutated file: write the original text back, don't move a
 backup ([[mutation-restore-mtime]]).
