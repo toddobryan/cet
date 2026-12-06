@@ -20,6 +20,7 @@ Copied from formoxus's memory on 2026-12-04; where they say "formoxus", read "th
 - [Raise parked gaps when built on](feedback_raise_parked_gaps_when_built_on.md) — new code on a path a known-limitation comment warns about: say so
 - [Radical refactors on a branch](feedback_radical_refactors_on_a_branch.md) — big refactor on a branch: one breaking change beats many green steps
 - [Models stay plain](models_stay_plain.md) — no formoxus/storage-specific attributes on models; consumer-agnostic constraints (cet's) may sit on them
+- [Publishing cet](publishing_cet.md) — DECIDED: publish after ithell box 10 uses Ref + #[cet::serde]; fix README + license packaging first
 
 ## Gotchas
 - [Toolchain pin & goldens](toolchain_pin_and_goldens.md) — 1.100.1 + rust-src pinned (bumped 2026-12-05, with apcsp); a golden flips on another stable OR missing rust-src
