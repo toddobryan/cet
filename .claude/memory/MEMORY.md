@@ -4,7 +4,7 @@
 
 ## Start here / how Todd works
 Copied from formoxus's memory on 2026-12-04; where they say "formoxus", read "this repo" too.
-- [**START HERE: next session**](next_session.md) — 2026-12-07: cet-storage PLANNED (CET_STORAGE_DECISIONS/PLAN); Todd decides A-C, then box 2 tests
+- [**START HERE: next session**](next_session.md) — 2026-12-07: CET_STORAGE box 2 tests DONE, uncommitted, never compiled; NEXT Todd box 3 (crate), box 4 (out of cet)
 - [User role](user_role.md) — Todd writes core library code; I write tests, plans, memory, investigate; he edits the same files concurrently — re-read first
 - [Todd owns the runtime](feedback_todd_owns_the_runtime.md) — RECURRING: NO scratch stand-in of code he will write, not even "to check tests"; plans give what, why, traps; no finished code unless he asks; tests ahead: NO implementation; docs + dev-facing messages are MINE
 - [Show scope before writing code](feedback_show_scope_before_writing_code.md) — RECURRING: a "yeah" is not approval to write code; say what would change, then wait

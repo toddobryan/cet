@@ -293,7 +293,7 @@ pub struct AssignmentSettings {
 ///
 /// apcsp: the doc comments say `deduction_percent` is "0–100". Fields of an
 /// enum's variants take constraints like a struct's, and
-/// `Descriptor::verify` reads them (as `AssignmentLatePolicy::AcceptWithPenalty.deduction_percent`).
+/// `FieldDescriptor::verify` reads them (as `AssignmentLatePolicy::AcceptWithPenalty.deduction_percent`).
 #[derive(Facet, Clone, Debug, PartialEq)]
 #[repr(u8)]
 pub enum AssignmentLatePolicy {
@@ -390,9 +390,9 @@ pub struct AnswerChoice {
 ///
 /// DECISION: a text type must be `#[facet(transparent)]` over a `String`, as
 /// `cet::Email` is, or a reader holding only its shape cannot read the text
-/// to measure it. Without `transparent`, `Descriptor::of` refuses the
+/// to measure it. Without `transparent`, `FieldDescriptor::of` refuses the
 /// field's `max_length` with `Problem::Unreadable`, and
-/// `Descriptor::verify` finds it in a test.
+/// `FieldDescriptor::verify` finds it in a test.
 #[derive(Facet, Clone, Debug, PartialEq)]
 #[facet(transparent)]
 pub struct Markdown(pub String);

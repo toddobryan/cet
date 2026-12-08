@@ -1,0 +1,5 @@
+error: unknown `cet` key; on a field: `min`, `max`, `min_length`, `max_length`, `pattern`, `min_items`, `max_items`, `check`
+ --> tests/ui/storage_key_in_cet.rs:9:18
+  |
+9 |     #[facet(cet::unique)]
+  |                  ^^^^^^

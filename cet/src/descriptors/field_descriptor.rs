@@ -7,10 +7,10 @@ use crate::private::Fields;
 
 /// What a model says about one field through `#[facet(cet::…)]`.
 ///
-/// Read with [`Descriptor::of`]. Every field has one; a field with no `cet`
+/// Read with [`FieldDescriptor::of`]. Every field has one; a field with no `cet`
 /// key has an empty one, with no constraints and every flag `false`.
 #[derive(Debug, Clone, Copy, Default)]
-pub struct Descriptor {
+pub struct FieldDescriptor {
     /// The value constraints, of the one kind the field's type has. `None`
     /// when the field has none: the shape does not record a type's kind, so
     /// the kind is read from the keys present, and a variant with every
@@ -60,9 +60,9 @@ pub enum Constraints {
 /// model is read, since each key is expanded alone and no expansion sees
 /// another.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DescriptorError {
-    /// The field: its name from [`Descriptor::of`], `Type.name` from
-    /// [`Descriptor::verify`].
+pub struct FieldDescriptorError {
+    /// The field: its name from [`FieldDescriptor::of`], `Type.name` from
+    /// [`FieldDescriptor::verify`].
     pub field: String,
     pub problem: Problem,
 }
@@ -92,7 +92,7 @@ pub enum Problem {
     Unreadable { key: &'static str, ty: String },
 }
 
-impl fmt::Display for DescriptorError {
+impl fmt::Display for FieldDescriptorError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "`{}`: {}", self.field, self.problem)
     }
@@ -129,9 +129,9 @@ impl fmt::Display for Problem {
     }
 }
 
-impl std::error::Error for DescriptorError {}
+impl std::error::Error for FieldDescriptorError {}
 
-impl Descriptor {
+impl FieldDescriptor {
     /// Reads a field's `cet` keys.
     ///
     /// # Errors
@@ -144,8 +144,8 @@ impl Descriptor {
     /// When a `cet` key was written by another version of `cet` than this
     /// one, which stores a different payload. Two versions of `cet` in one
     /// build, one used by the model and one by its reader, is the cause.
-    pub fn of(field: &Field) -> Result<Descriptor, DescriptorError> {
-        let refuse = |problem| DescriptorError {
+    pub fn of(field: &Field) -> Result<FieldDescriptor, FieldDescriptorError> {
+        let refuse = |problem| FieldDescriptorError {
             field: field.name.to_string(),
             problem,
         };
@@ -192,7 +192,7 @@ impl Descriptor {
     ///     n: u8,
     /// }
     ///
-    /// let errors = cet::Descriptor::verify(<Range as facet::Facet>::SHAPE).unwrap_err();
+    /// let errors = cet::FieldDescriptor::verify(<Range as facet::Facet>::SHAPE).unwrap_err();
     /// assert_eq!(
     ///     errors[0].to_string(),
     ///     "`Range.n`: `cet::min = 10` is above `cet::max = 1`, so no value can satisfy both",
@@ -202,7 +202,7 @@ impl Descriptor {
     /// # Errors
     ///
     /// Every field's error, not only the first.
-    pub fn verify(shape: &'static Shape) -> Result<(), Vec<DescriptorError>> {
+    pub fn verify(shape: &'static Shape) -> Result<(), Vec<FieldDescriptorError>> {
         let mut walk = Walk::default();
         walk.shape(shape);
         if walk.errors.is_empty() {
@@ -253,10 +253,10 @@ impl Keys {
         }
     }
 
-    fn descriptor(self, shape: &'static Shape) -> Result<Descriptor, Problem> {
+    fn descriptor(self, shape: &'static Shape) -> Result<FieldDescriptor, Problem> {
         let constraints = self.constraints()?;
         readable(constraints.as_ref(), shape)?;
-        Ok(Descriptor {
+        Ok(FieldDescriptor {
             constraints,
             validator: self.validator,
             unique: self.unique,
@@ -422,11 +422,11 @@ fn payload<T: Facet<'static>>(on: &str, attr: &'static Attr) -> &'static T {
     })
 }
 
-/// [`Descriptor::verify`]'s walk.
+/// [`FieldDescriptor::verify`]'s walk.
 #[derive(Default)]
 struct Walk {
     seen: Vec<&'static Shape>,
-    errors: Vec<DescriptorError>,
+    errors: Vec<FieldDescriptorError>,
 }
 
 impl Walk {
@@ -465,8 +465,8 @@ impl Walk {
 
     fn fields(&mut self, owner: &str, fields: &'static [Field]) {
         for field in fields {
-            if let Err(error) = Descriptor::of(field) {
-                self.errors.push(DescriptorError {
+            if let Err(error) = FieldDescriptor::of(field) {
+                self.errors.push(FieldDescriptorError {
                     field: format!("{owner}.{}", field.name),
                     problem: error.problem,
                 });

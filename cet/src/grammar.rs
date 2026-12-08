@@ -6,7 +6,7 @@
 //! front when the struct has type or const parameters. On the struct itself,
 //! `#[facet(cet::unique_together(a, b))]` arrives as
 //! `unique_together { | a, b }`. The macro returns a `facet::Attr`, whose
-//! payload facet stores in the shape, where `Descriptor` reads it back.
+//! payload facet stores in the shape, where `FieldDescriptor` reads it back.
 //!
 //! Every misuse that can be refused while the model compiles is, at the token
 //! at fault: a key at the key, a value at the value, a kind at the field's

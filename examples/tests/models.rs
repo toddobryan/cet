@@ -1,7 +1,7 @@
 //! The examples read back, as a reader (formoxus, `ithell`) would read them.
 //!
-//! 1. Every model passes `Descriptor::verify`: the test an app writes once,
-//!    listing its models, to find what compiles but cannot hold.
+//! 1. Every model passes `FieldDescriptor::verify`: the test an app writes
+//!    once, listing its models, to find what compiles but cannot hold.
 //! 2. The interesting constraints read back typed.
 //! 3. A small reader, `problems`, applies them to values through `Peek`
 //!    alone, to show the API end to end. Its wording is its own: `cet` says
@@ -10,7 +10,7 @@
 use std::cmp::Ordering::{Greater, Less};
 use std::collections::BTreeSet;
 
-use cet::{Constraints, Descriptor, Email, Password};
+use cet::{Constraints, Email, FieldDescriptor, Password};
 use cet_examples::apcsp::{self, Date};
 use cet_examples::formoxus::{self, TimeLimit, Weekday};
 use facet::{Facet, Field, Shape, Type, UserType};
@@ -24,12 +24,12 @@ fn fields(shape: &'static Shape) -> &'static [Field] {
     }
 }
 
-fn descriptor(shape: &'static Shape, name: &str) -> Descriptor {
+fn descriptor(shape: &'static Shape, name: &str) -> FieldDescriptor {
     let field = fields(shape)
         .iter()
         .find(|field| field.name == name)
         .unwrap_or_else(|| panic!("{shape} has no field {name}"));
-    Descriptor::of(field).unwrap()
+    FieldDescriptor::of(field).unwrap()
 }
 
 /// What a reader applies to one struct value, as messages. Top-level fields
@@ -38,7 +38,7 @@ fn problems<'a, T: Facet<'a>>(value: &'a T) -> Vec<String> {
     let value = Peek::new(value).into_struct().unwrap();
     let mut problems = Vec::new();
     for field in fields(T::SHAPE) {
-        let descriptor = Descriptor::of(field).unwrap();
+        let descriptor = FieldDescriptor::of(field).unwrap();
         let whole = value.field_by_name(field.name).unwrap();
         // Decision C: a constraint applies to the value when there is one.
         let present = match whole.into_option() {
@@ -67,8 +67,8 @@ fn problems<'a, T: Facet<'a>>(value: &'a T) -> Vec<String> {
                     // `regress`, the one `cet` checks patterns with.
                     pattern: _,
                 } => {
-                    // `Descriptor::of` refused a text type a reader cannot
-                    // read this way (`Problem::Unreadable`).
+                    // `FieldDescriptor::of` refused a text type a reader
+                    // cannot read this way (`Problem::Unreadable`).
                     let text = value.innermost_peek().as_str().unwrap();
                     let length = text.chars().count();
                     if min_length.is_some_and(|min| length < min) {
@@ -127,14 +127,20 @@ fn every_model_verifies() {
         formoxus::Signup::SHAPE,
     ];
     for model in models {
-        expect_that!(Descriptor::verify(model), ok(eq(&())), "{model}");
+        expect_that!(FieldDescriptor::verify(model), ok(eq(&())), "{model}");
     }
     // Reached through the models above, so verified too: `Name`, `Assignment`,
     // `AssignmentData`, `AssignmentSettings`, `AssignmentLatePolicy`,
     // `QuestionData`, `AnswerChoice`, `QuizSection`, `TimeLimit`.
-    expect_that!(Descriptor::verify(formoxus::Meeting::SHAPE), ok(eq(&())));
-    expect_that!(Descriptor::verify(formoxus::Recipe::SHAPE), ok(eq(&())));
-    expect_that!(Descriptor::verify(formoxus::Post::SHAPE), ok(eq(&())));
+    expect_that!(
+        FieldDescriptor::verify(formoxus::Meeting::SHAPE),
+        ok(eq(&()))
+    );
+    expect_that!(
+        FieldDescriptor::verify(formoxus::Recipe::SHAPE),
+        ok(eq(&()))
+    );
+    expect_that!(FieldDescriptor::verify(formoxus::Post::SHAPE), ok(eq(&())));
 }
 
 // ----- 2. Read back --------------------------------------------------------
@@ -150,7 +156,7 @@ fn a_storage_assertion_became_a_bound() {
     expect_that!(*min.unwrap().peek().get::<u32>().unwrap(), eq(1));
     expect_that!(max.is_none(), eq(true));
     expect_that!(
-        Descriptor::of_struct(apcsp::AssignmentVersion::SHAPE),
+        FieldDescriptor::of_struct(apcsp::AssignmentVersion::SHAPE),
         elements_are![eq(&["assignment", "number"].as_slice())]
     );
 }

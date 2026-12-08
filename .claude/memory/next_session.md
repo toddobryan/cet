@@ -1,11 +1,23 @@
 ---
 name: next-session
-description: "HANDOFF. 2026-12-07: cet-storage A-C DECIDED (FieldDescriptor rename too) (CET_STORAGE_DECISIONS/PLAN, uncommitted); Todd to decide A-C, then Claude writes box 2 tests"
+description: "HANDOFF. 2026-12-07: cet-storage box 2 tests DONE (never compiled, uncommitted); NEXT Todd box 3 (cet-storage crate) then box 4 (out of cet)"
 metadata:
   type: project
 ---
 
-## ▶ 2026-12-07: cet-storage A-C decided
+## ▶ 2026-12-07 (latest): CET_STORAGE box 2 done
+
+Wrote the tests, NO implementation (none of it has compiled):
+cet-storage/tests/storage_descriptor.rs (19), compile_fail.rs + 10 ui cases
+with expected messages in doc comments (no goldens, no Cargo.toml: the
+crate is Todd's box 3). In cet: tests/descriptor.rs -> field_descriptor.rs
+(FieldDescriptor, moved tests gone), key_on_a_variant now cet::min (golden
+regenerated), unknown_key.stderr + new storage_key_in_cet hand-written with
+the shorter key list (C). examples/tests/models.rs renamed only. So cet's
+tests are RED until box 4, by plan. Plan box 2 lists it all; boxes 3/4 got
+the messages and dev-deps. NEXT: Todd's boxes 3 and 4.
+
+## 2026-12-07: cet-storage A-C decided
 
 Todd: A cet-storage depends on cet (re-exports `cet::__error`), B crate
 renamed from cet-datastore to cet-storage, readers

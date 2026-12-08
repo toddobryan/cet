@@ -63,9 +63,9 @@
 //! regular expression that does not compile, and a `unique_together` field
 //! the struct does not have.
 //!
-//! A reader (formoxus, a storage layer) reads them back with [`Descriptor`].
+//! A reader (formoxus, a storage layer) reads them back with [`FieldDescriptor`].
 //! What cannot be refused at compile time, `min` above `max` for one, is an
-//! error from [`Descriptor::of`]; [`Descriptor::verify`] finds all of a
+//! error from [`FieldDescriptor::of`]; [`FieldDescriptor::verify`] finds all of a
 //! model's, for a test.
 //!
 //! # References between models
@@ -109,7 +109,7 @@ pub mod kind;
 mod newtypes;
 mod private;
 
-pub use descriptors::{Bound, Check, Constraints, Descriptor, DescriptorError, Problem};
+pub use descriptors::{Bound, Check, Constraints, FieldDescriptor, FieldDescriptorError, Problem};
 pub use kind::Constrained;
 pub use newtypes::{Email, EmailError, Password, Ref};
 

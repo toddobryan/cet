@@ -1,0 +1,5 @@
+error: `cet_storage::unique_together` needs at least two fields; for one field, put `cet_storage::unique` on it
+ --> tests/ui/unique_together_one_field.rs:9:38
+  |
+9 | #[facet(cet_storage::unique_together(name))]
+  |                                      ^^^^

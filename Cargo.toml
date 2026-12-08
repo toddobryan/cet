@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["cet", "cet-macros", "cet-serde-macros", "examples"]
+members = ["cet", "cet-macros", "cet-serde-macros", "cet-storage", "examples"]
 
 # Shared by both published crates, so a version bump or a license change is
 # one edit rather than two that can drift.
@@ -74,5 +74,6 @@ serde_test = { version = "1.0.177" }
 facet-json = { version = "0.46.1" }
 # The `version` is required as well as the `path`: on publish cargo strips the
 # path and the released `cet` resolves its macros from crates.io.
+cet = { path = "cet", version = "0.1.0" }
 cet-macros = { path = "cet-macros", version = "0.1.0" }
 cet-serde-macros = { path = "cet-serde-macros", version = "0.1.0" }

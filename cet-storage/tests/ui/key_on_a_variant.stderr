@@ -1,0 +1,5 @@
+error: this `cet_storage` key goes on a field, not on a struct, an enum or a variant
+  --> tests/ui/key_on_a_variant.rs:11:26
+   |
+11 |     #[facet(cet_storage::unique)]
+   |                          ^^^^^^

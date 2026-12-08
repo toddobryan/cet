@@ -1,18 +1,18 @@
-error[E0277]: `cet::computed` needs a placeholder value, and `Stamp` does not implement `Default`
-  --> tests/ui/computed_without_default.rs:10:17
+error[E0277]: `cet_storage::computed` needs a placeholder value, and `Stamp` does not implement `Default`
+  --> tests/ui/computed_without_default.rs:17:17
    |
-10 |     created_at: Stamp,
+17 |     created_at: Stamp,
    |                 ^^^^^ the trait `std::default::Default` is not implemented for `Stamp`
    |
    = note: a computed field is filled in after the model is built, so whoever builds it first needs a value to start from
-   = note: required for `Stamp` to implement `cet::__private::HasDefault`
-note: required by a bound in `cet::__private::computed`
+   = note: required for `Stamp` to implement `cet_storage::__private::HasDefault`
+note: required by a bound in `cet_storage::__private::computed`
   --> src/private.rs
    |
    | pub const fn computed<T: HasDefault>() {}
    |                          ^^^^^^^^^^ required by this bound in `computed`
 help: consider annotating `Stamp` with `#[derive(Default)]`
    |
- 5 + #[derive(Default)]
- 6 | struct Stamp(u64);
+12 + #[derive(Default)]
+13 | struct Stamp(u64);
    |

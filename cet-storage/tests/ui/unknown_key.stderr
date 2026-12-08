@@ -1,0 +1,5 @@
+error: unknown `cet_storage` key; on a field: `unique`, `readonly`, `computed`; on a struct: `unique_together`
+  --> tests/ui/unknown_key.rs:10:26
+   |
+10 |     #[facet(cet_storage::read_only)]
+   |                          ^^^^^^^^^

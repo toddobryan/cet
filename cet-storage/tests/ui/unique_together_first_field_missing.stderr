@@ -1,0 +1,11 @@
+error[E0609]: no field `nmae` on type `Unit`
+ --> tests/ui/unique_together_first_field_missing.rs:7:38
+  |
+7 | #[facet(cet_storage::unique_together(nmae, number))]
+  |                                      ^^^^
+  |
+help: a field with a similar name exists
+  |
+7 - #[facet(cet_storage::unique_together(nmae, number))]
+7 + #[facet(cet_storage::unique_together(name, number))]
+  |

@@ -1,11 +1,11 @@
-//! Reading a model's constraints back: [`Descriptor`].
+//! Reading a model's constraints back: [`FieldDescriptor`].
 mod bound;
 mod check;
-mod descriptor;
+mod field_descriptor;
 
 pub use bound::Bound;
 pub use check::Check;
-pub use descriptor::{Constraints, Descriptor, DescriptorError, Problem};
+pub use field_descriptor::{Constraints, FieldDescriptor, FieldDescriptorError, Problem};
 
 // Named by `__attr!` through `cet::__private`.
 pub use bound::{ErasedBound, TypedBound};

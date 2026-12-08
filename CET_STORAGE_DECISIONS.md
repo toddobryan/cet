@@ -130,6 +130,19 @@ two versions in one build.
 should do." `#[facet(cet::unique)]` becomes "unknown `cet` key", like any
 other misspelling. Claude had proposed four arms naming the new crate.
 
+**D. `verify` refuses a `unique_together` written twice. DECIDED (Todd,
+2026-12-07),** raised by Claude while writing box 2's tests. The grammar
+cannot see it, since each list is expanded alone. Two lists naming the same
+fields in another order are the same rule, so they are refused too, with a
+message that names both as written:
+"`` `Seat`: `cet_storage::unique_together(row, number)` covers the same
+fields as `cet_storage::unique_together(number, row)` ``". The same list
+twice is "`` `Seat`: `cet_storage::unique_together(row, number)` is written
+twice ``". `unique_together()` still returns every list as written; only
+`verify` finds the repeat, since it is the one call that reads a whole
+model. So `StorageDescriptorError` names a field or a struct, and its
+first member is `at`, not `cet`'s `field`.
+
 ## Traps
 
 1. **The namespace in the `Attr`** (checked, point 1): every arm of

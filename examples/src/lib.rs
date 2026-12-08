@@ -7,8 +7,8 @@
 //! DECISION point at a choice `cet` made that shows on that model; lines
 //! marked NOT EXPRESSIBLE, at what the original says that `cet` cannot.
 //!
-//! `tests/models.rs` reads every model back through `cet::Descriptor`, and
-//! checks each with `Descriptor::verify`, the test an app would write.
+//! `tests/models.rs` reads every model back through `cet::FieldDescriptor`, and
+//! checks each with `FieldDescriptor::verify`, the test an app would write.
 //!
 //! This crate depends on `facet` and `cet` and nothing else, as a models
 //! crate does: no form library, no database.

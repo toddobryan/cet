@@ -1,0 +1,25 @@
+[package]
+name = "cet-storage"
+description = "Storage keys for plain facet models (unique, unique_together, readonly, computed), written beside cet's constraints for any storage layer to read"
+keywords = ["facet", "storage", "database", "constraints"]
+categories = ["data-structures", "database"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+# As little as `cet`, which a models crate already has. Not `cet-macros`:
+# the grammar reaches `__error!` through `cet` (CET_STORAGE_DECISIONS.md, A).
+[dependencies]
+facet = { workspace = true }
+cet = { workspace = true }
+
+[dev-dependencies]
+googletest = { workspace = true }
+# The grammar's compile errors, spans included: `tests/ui/`.
+trybuild = { workspace = true }

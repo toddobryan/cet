@@ -1,0 +1,5 @@
+error: `cet_storage::unique_together` goes on the struct, naming the fields: `#[facet(cet_storage::unique_together(a, b))]`
+  --> tests/ui/unique_together_on_a_field.rs:10:26
+   |
+10 |     #[facet(cet_storage::unique_together(name, number))]
+   |                          ^^^^^^^^^^^^^^^

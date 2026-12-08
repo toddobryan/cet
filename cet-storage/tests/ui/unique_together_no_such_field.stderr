@@ -1,0 +1,10 @@
+error[E0609]: no field `nmber` on type `Unit`
+ --> tests/ui/unique_together_no_such_field.rs:6:44
+  |
+6 | #[facet(cet_storage::unique_together(name, nmber))]
+  |                                            ^^^^^
+  |
+help: a field with a similar name exists
+  |
+6 | #[facet(cet_storage::unique_together(name, number))]
+  |                                             +

@@ -1,5 +1,0 @@
-error: `cet::unique_together` needs at least two fields; for one field, put `cet::unique` on it
- --> tests/ui/unique_together_one_field.rs:5:30
-  |
-5 | #[facet(cet::unique_together(name))]
-  |                              ^^^^

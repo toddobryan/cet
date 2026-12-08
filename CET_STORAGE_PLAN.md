@@ -1,6 +1,6 @@
 # CET_STORAGE_PLAN: moving the storage keys into `cet-storage`
 
-**Status: 2026-12-07, not started.** The reasons and the open decisions (A
+**Status: 2026-12-07, boxes 2 and 3 done; box 4 is next.** The reasons and the open decisions (A
 to C) are in `CET_STORAGE_DECISIONS.md`, all decided. ithell's box 6 (the schema) waits
 on this.
 
@@ -15,7 +15,7 @@ Claude writes the docs and every message a dev reads.
   (`StorageDescriptor`, `FieldDescriptor`), and whether `cet` points its
   old keys at the new crate. DONE 2026-12-07: `cet`, yes, no.
 
-- [ ] **2.** (Claude) **The new crate's tests,** with no implementation.
+- [x] **2.** (Claude) **The new crate's tests,** with no implementation.
   `cet`'s own tests and examples say `FieldDescriptor` and
   `FieldDescriptorError` (B), so they fail to compile until box 4. The
   tests that move from `cet/tests/descriptor.rs` become
@@ -26,8 +26,30 @@ Claude writes the docs and every message a dev reads.
   and `verify` finding an error inside a variant. The trybuild cases that
   move go to `cet-storage/tests/ui/` with no goldens yet, since a golden
   quotes the grammar's own file and comes from Todd's code (box 3).
+  DONE 2026-12-07. None of it has compiled yet. What is there:
 
-- [ ] **3.** (Todd) **`cet-storage`.** A new workspace member with the
+  1. `cet-storage/tests/storage_descriptor.rs`, 19 tests. Besides the ones
+     above: `cet`'s `FieldDescriptor::of` reads a field carrying only
+     `cet_storage` keys as empty, without panicking (trap 1 from `cet`'s
+     side); a generic struct; the same key written once through the alias
+     and once by name, refused as `cet_storage::computed`; and `verify`
+     ignoring `cet`'s keys (crossed bounds are `FieldDescriptor`'s error,
+     not this one's).
+  2. `cet-storage/tests/compile_fail.rs` and ten cases in
+     `cet-storage/tests/ui/`, each with the message it expects in its doc
+     comment. Seven moved from `cet` with history (`git mv`); new are
+     `key_on_a_variant`, `unknown_key` and `unique_together_without_fields`
+     (an arm `cet` had but never tested).
+  3. In `cet`: `tests/descriptor.rs` is now `tests/field_descriptor.rs`,
+     says `FieldDescriptor` and has lost the moved tests (30 left).
+     `key_on_a_variant` uses `cet::min` now, with its golden regenerated
+     from today's code (same arm, same message). `unknown_key.stderr` is
+     written by hand with the shorter list (box 4), and a new case,
+     `storage_key_in_cet`, pins C: `cet::unique` is an unknown `cet` key.
+  4. `examples/tests/models.rs` says `FieldDescriptor`; its two storage
+     checks are still box 5's.
+
+- [x] **3.** (Claude, delegated by Todd 2026-12-07) **`cet-storage`.** A new workspace member with the
   shared version and lints, depending on `cet` (A) and re-exporting its
   `__error!` for the grammar. Its grammar is `cet`'s four arms, moved, each
   writing `Some("cet_storage")` (trap 1), with the flag-takes-no-value,
@@ -36,7 +58,24 @@ Claude writes the docs and every message a dev reads.
   (B). Green after this: box 2's tests, and the moved goldens, written and
   read.
 
-- [ ] **4.** (Todd) **Take them out of `cet`.** The four grammar arms and
+  The tests need `facet`, `googletest` and `trybuild` as dev-dependencies
+  (`cet` is already a dependency, by A). Every message the grammar emits is
+  written out in the doc comment of the `tests/ui/` case that triggers it,
+  including the `on_unimplemented` text for `computed`, so copy them from
+  there. The unknown-key message is the same in each arm that gives it:
+  "unknown `cet_storage` key; on a field: `unique`, `readonly`,
+  `computed`; on a struct: `unique_together`".
+
+  DONE 2026-12-07, by Claude at Todd's request, with two changes to the
+  boxes. First, the rename to `FieldDescriptor` (B) moved here from box 4,
+  since box 2's tests call it; `descriptor.rs` became
+  `field_descriptor.rs`, and the examples' docs follow. Second, decision D
+  (a repeated `unique_together`, refused by `verify`), with four tests.
+  The ten goldens were written and read; each matches its case's doc
+  comment. After this box, the only red test is `cet`'s `compile_fail`,
+  whose `unknown_key` and `storage_key_in_cet` expect box 4's message.
+
+- [ ] **4.** (Claude, delegated by Todd 2026-12-07) **Take them out of `cet`.** The four grammar arms and
   the keys' names in its "unknown key" messages; the three flags,
   `of_struct` and their `Keys` fields in `descriptor.rs`; the moved items
   in `private.rs`. No pointing arms (C). `Descriptor` becomes
@@ -44,6 +83,14 @@ Claude writes the docs and every message a dev reads.
   `descriptor.rs` may follow the name. Green after this:
   `cet`'s tests, with `unknown_key.stderr` and the other changed goldens
   rewritten and read.
+
+  With no struct keys left, all three "unknown `cet` key" messages in
+  `grammar.rs` (the last arm of `__cet_key!`, `__cet_on_a_type!` and
+  `__cet_needs_a_value!`) become one: "unknown `cet` key; on a field:
+  `min`, `max`, `min_length`, `max_length`, `pattern`, `min_items`,
+  `max_items`, `check`". `unknown_key.stderr` and `storage_key_in_cet.stderr`
+  already expect it, written by hand, so a diff there is either a typo of
+  mine or a message that drifted.
 
 - [ ] **5.** (Claude) **cet's docs, examples and memory.** The crate doc's
   table in `lib.rs` loses four rows and points at `cet-storage`, whose

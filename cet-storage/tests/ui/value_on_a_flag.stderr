@@ -1,0 +1,5 @@
+error: `cet_storage::unique` is a flag and takes no value: write `cet_storage::unique`
+  --> tests/ui/value_on_a_flag.rs:10:35
+   |
+10 |     #[facet(cet_storage::unique = true)]
+   |                                   ^^^^

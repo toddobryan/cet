@@ -1,5 +1,0 @@
-error: `cet::unique` is a flag and takes no value: write `cet::unique`
- --> tests/ui/value_on_a_flag.rs:6:27
-  |
-6 |     #[facet(cet::unique = true)]
-  |                           ^^^^

@@ -1,5 +1,5 @@
 error: this `cet` key goes on a field, not on a struct, an enum or a variant
  --> tests/ui/key_on_a_variant.rs:7:18
   |
-7 |     #[facet(cet::unique)]
-  |                  ^^^^^^
+7 |     #[facet(cet::min = 1)]
+  |                  ^^^

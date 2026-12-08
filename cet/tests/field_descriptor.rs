@@ -1,12 +1,14 @@
 //! The constraint grammar and its reader, end to end: a model is written
-//! with `#[facet(cet::…)]`, and `Descriptor` reads back what it says.
+//! with `#[facet(cet::…)]`, and `FieldDescriptor` reads back what it says.
 //!
-//! The compile errors are in `tests/ui/` (`compile_fail.rs`).
+//! The compile errors are in `tests/ui/` (`compile_fail.rs`). The storage
+//! keys (`unique`, `readonly`, `computed`, `unique_together`) are
+//! `cet-storage`'s, tested there.
 
 use std::cmp::Ordering::{Equal, Greater, Less};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use cet::{Constraints, Descriptor, DescriptorError, Email, Password, Problem};
+use cet::{Constraints, Email, FieldDescriptor, FieldDescriptorError, Password, Problem};
 use facet::{Facet, Field, Shape, Type, UserType};
 use facet_reflect::Peek;
 use googletest::prelude::*;
@@ -21,8 +23,8 @@ fn field(shape: &'static Shape, name: &str) -> &'static Field {
         .unwrap_or_else(|| panic!("{shape} has no field {name}"))
 }
 
-fn descriptor(shape: &'static Shape, name: &str) -> Descriptor {
-    Descriptor::of(field(shape, name)).unwrap()
+fn descriptor(shape: &'static Shape, name: &str) -> FieldDescriptor {
+    FieldDescriptor::of(field(shape, name)).unwrap()
 }
 
 fn no_spaces(text: &str) -> Result<(), String> {
@@ -43,7 +45,6 @@ fn required(text: &Option<String>) -> Result<(), String> {
 
 /// Every key, on every type it fits.
 #[derive(Facet)]
-#[facet(cet::unique_together(name, number), cet::unique_together(email, label))]
 struct Everything {
     #[facet(cet::min = 1, cet::max = 10)]
     small: u8,
@@ -53,12 +54,7 @@ struct Everything {
     fraction: f64,
     #[facet(cet::min = 5)]
     maybe: Option<u32>,
-    #[facet(
-        cet::unique,
-        cet::min_length = 3,
-        cet::max_length = 30,
-        cet::pattern = "[a-z]+"
-    )]
+    #[facet(cet::min_length = 3, cet::max_length = 30, cet::pattern = "[a-z]+")]
     name: String,
     #[facet(cet::max_length = 254)]
     email: Email,
@@ -86,8 +82,6 @@ struct Everything {
     maybe_listed: Option<Vec<String>>,
     #[facet(cet::check = |text: &String| if text.is_empty() { Err("empty".into()) } else { Ok(()) })]
     owned: String,
-    #[facet(cet::readonly, cet::computed)]
-    created_at: u64,
     number: u32,
 }
 
@@ -306,48 +300,13 @@ fn a_check_called_with_another_type_panics() {
     let _ = check.call(Peek::new(&3u8));
 }
 
-// ----- Flags and the struct ------------------------------------------------
-
-#[gtest]
-fn flags_read_back() {
-    let name = descriptor(EVERYTHING, "name");
-    expect_that!(
-        (name.unique, name.readonly, name.computed),
-        eq((true, false, false))
-    );
-    let created = descriptor(EVERYTHING, "created_at");
-    expect_that!(
-        (created.unique, created.readonly, created.computed),
-        eq((false, true, true))
-    );
-    expect_that!(created.constraints.is_none(), eq(true));
-}
+// ----- A field without keys ------------------------------------------------
 
 #[gtest]
 fn a_field_without_keys_has_an_empty_descriptor() {
     let number = descriptor(EVERYTHING, "number");
     expect_that!(number.constraints.is_none(), eq(true));
     expect_that!(number.validator.is_none(), eq(true));
-    expect_that!(
-        (number.unique, number.readonly, number.computed),
-        eq((false, false, false))
-    );
-}
-
-#[gtest]
-fn unique_together_lists_read_back_in_order() {
-    expect_that!(
-        Descriptor::of_struct(EVERYTHING),
-        elements_are![
-            eq(&["name", "number"].as_slice()),
-            eq(&["email", "label"].as_slice())
-        ]
-    );
-}
-
-#[gtest]
-fn a_struct_without_unique_together_has_none() {
-    expect_that!(Descriptor::of_struct(u8::SHAPE), is_empty());
 }
 
 // ----- An alias, a generic struct, a type of your own ----------------------
@@ -379,7 +338,6 @@ fn an_alias_still_stores_cet() {
 }
 
 #[derive(Facet)]
-#[facet(cet::unique_together(items, n))]
 struct Page<T> {
     #[facet(cet::max_items = 50)]
     items: Vec<T>,
@@ -395,10 +353,10 @@ fn a_generic_struct_takes_constraints() {
         panic!("not a collection")
     };
     expect_that!(max_items, some(eq(50)));
-    expect_that!(
-        Descriptor::of_struct(shape),
-        elements_are![eq(&["items", "n"].as_slice())]
-    );
+    let Some(Constraints::Ordered { min, .. }) = descriptor(shape, "n").constraints else {
+        panic!("not ordered")
+    };
+    expect_that!(*min.unwrap().peek().get::<u32>().unwrap(), eq(1));
 }
 
 #[derive(Facet, Clone, Copy, Debug, PartialEq, PartialOrd)]
@@ -437,14 +395,12 @@ fn a_type_of_your_own_takes_bounds_of_itself() {
 // which are the point.
 #[expect(
     clippy::duplicated_attributes,
-    reason = "a key written twice is what `Descriptor::of` must refuse"
+    reason = "a key written twice is what `FieldDescriptor::of` must refuse"
 )]
 #[derive(Facet)]
 struct Broken {
     #[facet(cet::min = 1, cet::min = 2)]
     repeated: u8,
-    #[facet(cet::unique, cet::unique)]
-    repeated_flag: u8,
     #[facet(cet::min = 5, cet::max = 2)]
     crossed: u8,
     #[facet(cet::min = 3, cet::max = 3)]
@@ -462,7 +418,7 @@ struct Broken {
 }
 
 fn problem(name: &str) -> Problem {
-    Descriptor::of(field(Broken::SHAPE, name))
+    FieldDescriptor::of(field(Broken::SHAPE, name))
         .unwrap_err()
         .problem
 }
@@ -471,10 +427,6 @@ fn problem(name: &str) -> Problem {
 fn a_key_written_twice_is_refused() {
     expect_that!(problem("repeated"), eq(&Problem::Repeated { key: "min" }));
     expect_that!(
-        problem("repeated_flag"),
-        eq(&Problem::Repeated { key: "unique" })
-    );
-    expect_that!(
         problem("repeated").to_string(),
         eq("`cet::min` is written twice")
     );
@@ -482,7 +434,7 @@ fn a_key_written_twice_is_refused() {
 
 #[gtest]
 fn a_min_above_its_max_is_refused() {
-    let error = Descriptor::of(field(Broken::SHAPE, "crossed")).unwrap_err();
+    let error = FieldDescriptor::of(field(Broken::SHAPE, "crossed")).unwrap_err();
     expect_that!(
         error.to_string(),
         eq("`crossed`: `cet::min = 5` is above `cet::max = 2`, so no value can satisfy both")
@@ -492,7 +444,7 @@ fn a_min_above_its_max_is_refused() {
 #[gtest]
 fn a_min_equal_to_its_max_is_one_value() {
     expect_that!(
-        Descriptor::of(field(Broken::SHAPE, "exactly_three")).is_ok(),
+        FieldDescriptor::of(field(Broken::SHAPE, "exactly_three")).is_ok(),
         eq(true)
     );
 }
@@ -500,11 +452,11 @@ fn a_min_equal_to_its_max_is_one_value() {
 #[gtest]
 fn a_length_or_a_count_equal_to_its_max_is_one_value() {
     expect_that!(
-        Descriptor::of(field(Broken::SHAPE, "exactly_three_long")).is_ok(),
+        FieldDescriptor::of(field(Broken::SHAPE, "exactly_three_long")).is_ok(),
         eq(true)
     );
     expect_that!(
-        Descriptor::of(field(Broken::SHAPE, "exactly_two_items")).is_ok(),
+        FieldDescriptor::of(field(Broken::SHAPE, "exactly_two_items")).is_ok(),
         eq(true)
     );
 }
@@ -574,7 +526,7 @@ struct Notes {
 #[gtest]
 fn text_a_reader_cannot_read_is_refused() {
     expect_that!(
-        Descriptor::of(field(Notes::SHAPE, "opaque"))
+        FieldDescriptor::of(field(Notes::SHAPE, "opaque"))
             .unwrap_err()
             .to_string(),
         eq(
@@ -594,7 +546,7 @@ fn text_a_reader_cannot_read_is_refused() {
 #[gtest]
 fn transparent_text_is_read_through() {
     expect_that!(
-        Descriptor::of(field(Notes::SHAPE, "markdown")).is_ok(),
+        FieldDescriptor::of(field(Notes::SHAPE, "markdown")).is_ok(),
         eq(true)
     );
 }
@@ -602,7 +554,7 @@ fn transparent_text_is_read_through() {
 #[gtest]
 fn items_a_reader_cannot_count_are_refused() {
     expect_that!(
-        Descriptor::of(field(Notes::SHAPE, "steps"))
+        FieldDescriptor::of(field(Notes::SHAPE, "steps"))
             .unwrap_err()
             .to_string(),
         eq(
@@ -613,7 +565,7 @@ fn items_a_reader_cannot_count_are_refused() {
 }
 
 fn problem_of(shape: &'static Shape, name: &str) -> Problem {
-    Descriptor::of(field(shape, name)).unwrap_err().problem
+    FieldDescriptor::of(field(shape, name)).unwrap_err().problem
 }
 
 // ----- verify --------------------------------------------------------------
@@ -657,11 +609,11 @@ struct Teacher {
 
 #[gtest]
 fn verify_finds_every_error_in_every_nested_type() {
-    let errors = Descriptor::verify(Course::SHAPE).unwrap_err();
+    let errors = FieldDescriptor::verify(Course::SHAPE).unwrap_err();
     expect_that!(
         errors
             .iter()
-            .map(DescriptorError::to_string)
+            .map(FieldDescriptorError::to_string)
             .collect::<Vec<_>>(),
         elements_are![
             eq(
@@ -682,5 +634,5 @@ fn verify_finds_every_error_in_every_nested_type() {
 
 #[gtest]
 fn verify_passes_a_sound_model() {
-    expect_that!(Descriptor::verify(EVERYTHING), ok(eq(&())));
+    expect_that!(FieldDescriptor::verify(EVERYTHING), ok(eq(&())));
 }

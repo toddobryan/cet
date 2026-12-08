@@ -1,0 +1,5 @@
+error: `cet_storage::unique_together` needs the fields it covers: `cet_storage::unique_together(a, b)`
+  --> tests/ui/unique_together_without_fields.rs:11:22
+   |
+11 | #[facet(cet_storage::unique_together)]
+   |                      ^^^^^^^^^^^^^^^
