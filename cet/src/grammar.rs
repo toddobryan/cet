@@ -3,10 +3,14 @@
 //!
 //! For `#[facet(cet::min = 1)]` on `number: u32`, the derive calls
 //! `cet::__attr!(@ns { cet } min { number : u32 | 1 })`, with `@const` in
-//! front when the struct has type or const parameters. On the struct itself,
-//! `#[facet(cet::unique_together(a, b))]` arrives as
-//! `unique_together { | a, b }`. The macro returns a `facet::Attr`, whose
-//! payload facet stores in the shape, where `FieldDescriptor` reads it back.
+//! front when the struct has type or const parameters. A key on a struct,
+//! an enum or a variant arrives with no field, as `max_length { | 40 }`, and
+//! is refused, since every `cet` key goes on a field. The macro returns a
+//! `facet::Attr`, whose payload facet stores in the shape, where
+//! `FieldDescriptor` reads it back.
+//!
+//! The storage keys (`unique`, `readonly`, `computed`, `unique_together`)
+//! are `cet-storage`'s grammar, under `cet_storage::`.
 //!
 //! Every misuse that can be refused while the model compiles is, at the token
 //! at fault: a key at the key, a value at the value, a kind at the field's
@@ -34,33 +38,8 @@ macro_rules! __attr {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __cet_key {
-    // ----- On the struct -------------------------------------------------
+    // ----- On the struct, an enum or a variant -------------------------
 
-    // Two names or more. Each is checked to be a field with `offset_of!`,
-    // which is rustc's own "no field `nme` on type `User`" at the name, with
-    // its suggestion. The pattern binds every name once, so a name given
-    // twice is rustc's "identifier `a` is bound more than once" at the
-    // second.
-    ($g:ident, $k:ident, unique_together { | $first:ident, $($rest:ident),+ $(,)? }) => {
-        ::facet::Attr::new(::core::option::Option::Some("cet"), "unique_together", &const {
-            let _ = ::core::mem::offset_of!(Self, $first);
-            $( let _ = ::core::mem::offset_of!(Self, $rest); )+
-            #[allow(unused_variables)]
-            let ($first, $($rest,)+) = ((), $( $crate::__cet_unit!($rest), )+);
-            $crate::__private::Fields(&[
-                ::core::stringify!($first), $( ::core::stringify!($rest), )+
-            ])
-        })
-    };
-    ($g:ident, $k:ident, unique_together { | $only:ident $(,)? }) => {
-        $crate::__error!($only "`cet::unique_together` needs at least two fields; for one field, put `cet::unique` on it")
-    };
-    ($g:ident, $k:ident, unique_together { $(|)? }) => {
-        $crate::__error!($k "`cet::unique_together` needs the fields it covers: `cet::unique_together(a, b)`")
-    };
-    ($g:ident, $k:ident, unique_together { $f:tt : $ty:ty $(| $($v:tt)*)? }) => {
-        $crate::__error!($k "`cet::unique_together` goes on the struct, naming the fields: `#[facet(cet::unique_together(a, b))]`")
-    };
     // A field's key on a struct, an enum or a variant (decision D).
     ($g:ident, $k:ident, $key:ident { $(| $($v:tt)*)? }) => {
         $crate::__cet_on_a_type!($key $k)
@@ -105,31 +84,6 @@ macro_rules! __cet_key {
         $crate::__cet_check!($g, $k, $ty, $c)
     };
 
-    // ----- Flags on a field ----------------------------------------------
-
-    ($g:ident, $k:ident, unique { $f:tt : $ty:ty }) => {
-        ::facet::Attr::new(::core::option::Option::Some("cet"), "unique", &())
-    };
-    ($g:ident, $k:ident, readonly { $f:tt : $ty:ty }) => {
-        ::facet::Attr::new(::core::option::Option::Some("cet"), "readonly", &())
-    };
-    // A computed field needs a `Default`, a placeholder for whoever builds
-    // the model before the value exists (decision I).
-    ($g:ident, $k:ident, computed { $f:tt : $ty:ty }) => {
-        ::facet::Attr::new(::core::option::Option::Some("cet"), "computed", &const {
-            $crate::__private::computed::<$ty>();
-        })
-    };
-    ($g:ident, $k:ident, unique { $f:tt : $ty:ty | $($v:tt)+ }) => {
-        $crate::__error!($($v)+ "`cet::unique` is a flag and takes no value: write `cet::unique`")
-    };
-    ($g:ident, $k:ident, readonly { $f:tt : $ty:ty | $($v:tt)+ }) => {
-        $crate::__error!($($v)+ "`cet::readonly` is a flag and takes no value: write `cet::readonly`")
-    };
-    ($g:ident, $k:ident, computed { $f:tt : $ty:ty | $($v:tt)+ }) => {
-        $crate::__error!($($v)+ "`cet::computed` is a flag and takes no value: write `cet::computed`")
-    };
-
     // ----- A value key with no value -------------------------------------
 
     ($g:ident, $k:ident, $key:ident { $f:tt : $ty:ty }) => {
@@ -139,7 +93,7 @@ macro_rules! __cet_key {
     // ----- Anything else -------------------------------------------------
 
     ($g:ident, $k:ident, $($rest:tt)*) => {
-        $crate::__error!($k "unknown `cet` key; on a field: `min`, `max`, `min_length`, `max_length`, `pattern`, `min_items`, `max_items`, `check`, `unique`, `readonly`, `computed`; on a struct: `unique_together`")
+        $crate::__error!($k "unknown `cet` key; on a field: `min`, `max`, `min_length`, `max_length`, `pattern`, `min_items`, `max_items`, `check`")
     };
 }
 
@@ -188,14 +142,6 @@ macro_rules! __cet_check {
     };
 }
 
-#[doc(hidden)]
-#[macro_export]
-macro_rules! __cet_unit {
-    ($name:ident) => {
-        ()
-    };
-}
-
 /// A field's key written on a struct, an enum or a variant: refused at the
 /// key. Any other key there is unknown.
 #[doc(hidden)]
@@ -209,14 +155,11 @@ macro_rules! __cet_on_a_type {
     (min_items $k:ident) => { $crate::__cet_on_a_type!(@refuse $k) };
     (max_items $k:ident) => { $crate::__cet_on_a_type!(@refuse $k) };
     (check $k:ident) => { $crate::__cet_on_a_type!(@refuse $k) };
-    (unique $k:ident) => { $crate::__cet_on_a_type!(@refuse $k) };
-    (readonly $k:ident) => { $crate::__cet_on_a_type!(@refuse $k) };
-    (computed $k:ident) => { $crate::__cet_on_a_type!(@refuse $k) };
     (@refuse $k:ident) => {
         $crate::__error!($k "this `cet` key goes on a field, not on a struct, an enum or a variant")
     };
     ($other:ident $k:ident) => {
-        $crate::__error!($k "unknown `cet` key; on a struct: `unique_together`; on a field: `min`, `max`, `min_length`, `max_length`, `pattern`, `min_items`, `max_items`, `check`, `unique`, `readonly`, `computed`")
+        $crate::__error!($k "unknown `cet` key; on a field: `min`, `max`, `min_length`, `max_length`, `pattern`, `min_items`, `max_items`, `check`")
     };
 }
 
@@ -233,6 +176,6 @@ macro_rules! __cet_needs_a_value {
     (max_items $k:ident) => { $crate::__error!($k "`cet::max_items` needs a value: `cet::max_items = 10`") };
     (check $k:ident) => { $crate::__error!($k "`cet::check` needs a function: `cet::check = my_check`") };
     ($other:ident $k:ident) => {
-        $crate::__error!($k "unknown `cet` key; on a field: `min`, `max`, `min_length`, `max_length`, `pattern`, `min_items`, `max_items`, `check`, `unique`, `readonly`, `computed`; on a struct: `unique_together`")
+        $crate::__error!($k "unknown `cet` key; on a field: `min`, `max`, `min_length`, `max_length`, `pattern`, `min_items`, `max_items`, `check`")
     };
 }

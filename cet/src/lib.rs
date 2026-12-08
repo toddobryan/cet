@@ -30,7 +30,6 @@
 //! }
 //!
 //! #[derive(Facet)]
-//! #[facet(cet::unique_together(course, number))]
 //! struct Unit {
 //!     #[facet(cet::max_length = 30, cet::check = no_spaces)]
 //!     name: String,
@@ -39,8 +38,6 @@
 //!     number: u32,
 //!     #[facet(cet::min_items = 1, cet::max_items = 20)]
 //!     topics: Vec<String>,
-//!     #[facet(cet::readonly, cet::computed)]
-//!     created_at: u64,
 //! }
 //! ```
 //!
@@ -51,22 +48,23 @@
 //! | `pattern` | text | a regular expression in HTML's syntax, matching the whole value, checked when the model compiles |
 //! | `min_items`, `max_items` | `Vec`, `BTreeSet`, `HashSet` | how many items |
 //! | `check` | any field | `fn(&T) -> Result<(), String>`, the model's own rule; not on a generic struct |
-//! | `unique` | any field | no two records share the value |
-//! | `readonly` | any field | set when the record is created, never changed |
-//! | `computed` | a field whose type has a `Default` | never supplied by whoever creates the record |
-//! | `unique_together(a, b, …)` | the struct | no two records share the combination |
 //!
 //! On an `Option`, a constraint applies to the value when there is one, and
 //! never makes the field required. Which keys fit which field is
 //! [`Constrained`]'s business, and a key that does not fit is a compile
-//! error, at the field's type. So is a misspelt key, a value on a flag, a
-//! regular expression that does not compile, and a `unique_together` field
-//! the struct does not have.
+//! error, at the field's type. So is a misspelt key, a key on a struct, and
+//! a regular expression that does not compile.
 //!
-//! A reader (formoxus, a storage layer) reads them back with [`FieldDescriptor`].
+//! A reader (formoxus, a storage layer) reads them back with
+//! [`FieldDescriptor`].
 //! What cannot be refused at compile time, `min` above `max` for one, is an
-//! error from [`FieldDescriptor::of`]; [`FieldDescriptor::verify`] finds all of a
-//! model's, for a test.
+//! error from [`FieldDescriptor::of`]; [`FieldDescriptor::verify`] finds all
+//! of a model's, for a test.
+//!
+//! What means something only once a model is stored, `unique`, `readonly`,
+//! `computed` and `unique_together`, is written the same way under
+//! `cet_storage::`, from the [`cet-storage`](https://docs.rs/cet-storage)
+//! crate, so a model that is never stored never sees it.
 //!
 //! # References between models
 //!

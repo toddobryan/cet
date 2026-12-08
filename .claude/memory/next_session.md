@@ -1,11 +1,24 @@
 ---
 name: next-session
-description: "HANDOFF. 2026-12-07: cet-storage box 2 tests DONE (never compiled, uncommitted); NEXT Todd box 3 (cet-storage crate) then box 4 (out of cet)"
+description: "HANDOFF. 2026-12-07: CET_STORAGE boxes 2-4 DONE by Claude (3 committed 70dd8c8 unpushed, 4 uncommitted); examples red until box 5"
 metadata:
   type: project
 ---
 
-## ▶ 2026-12-07 (latest): CET_STORAGE box 2 done
+## ▶ 2026-12-07 (latest): CET_STORAGE boxes 3 and 4 done, by Claude
+
+Todd DELEGATED boxes 3 and 4 ("Go ahead and write Boxes 3 and 4,
+committing after you finish 3"), a one-time delegation like earlier ones,
+not a change to [[feedback-todd-owns-the-runtime]]. He also decided D:
+verify refuses a repeated unique_together, any order. Box 3 committed
+70dd8c8 (NOT pushed); it took the FieldDescriptor rename from box 4, since
+box 2's tests call it. Box 4 done, UNCOMMITTED: cet's tests green,
+cet-examples does NOT compile (apcsp.rs still cet::unique) until box 5, so
+just ci red; ithell red until box 7. Found: clippy's duplicated_attributes
+(default-on) flags a field named in two unique_together lists, even
+different lists; devs will hit it. NEXT: box 5 (Claude), commit box 4.
+
+## 2026-12-07: CET_STORAGE box 2 done
 
 Wrote the tests, NO implementation (none of it has compiled):
 cet-storage/tests/storage_descriptor.rs (19), compile_fail.rs + 10 ui cases

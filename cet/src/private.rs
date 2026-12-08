@@ -2,8 +2,6 @@
 //! can, hidden because nothing else should. Every trait here exists to turn
 //! a misuse into an error with `cet`'s own words at the field's type.
 
-use facet::Facet;
-
 use crate::Constrained;
 use crate::kind::{Collection, Ordered, Text};
 
@@ -59,23 +57,11 @@ impl<T: Constrained<Kind = Text> + ?Sized> IsText for T {}
 pub trait IsCollection {}
 impl<T: Constrained<Kind = Collection> + ?Sized> IsCollection for T {}
 
-#[diagnostic::on_unimplemented(
-    message = "`cet::computed` needs a placeholder value, and `{Self}` does not implement `Default`",
-    note = "a computed field is filled in after the model is built, so whoever builds it first needs a value to start from"
-)]
-pub trait HasDefault {}
-impl<T: Default> HasDefault for T {}
-
 pub const fn text<T: IsText + ?Sized>() {}
 pub const fn collection<T: IsCollection + ?Sized>() {}
-pub const fn computed<T: HasDefault>() {}
 
 /// A length or an item count: a `usize`, so `-1` and `2.5` are rustc's own
 /// errors at the value.
 pub const fn count(n: usize) -> usize {
     n
 }
-
-/// The fields a `unique_together` names.
-#[derive(Facet, Debug, Clone, Copy)]
-pub struct Fields(#[facet(opaque)] pub &'static [&'static str]);

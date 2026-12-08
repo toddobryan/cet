@@ -1,6 +1,6 @@
 # CET_STORAGE_PLAN: moving the storage keys into `cet-storage`
 
-**Status: 2026-12-07, boxes 2 and 3 done; box 4 is next.** The reasons and the open decisions (A
+**Status: 2026-12-07, boxes 2 to 4 done (3 committed, 4 not); box 5 is next.** The reasons and the open decisions (A
 to C) are in `CET_STORAGE_DECISIONS.md`, all decided. ithell's box 6 (the schema) waits
 on this.
 
@@ -75,7 +75,7 @@ Claude writes the docs and every message a dev reads.
   comment. After this box, the only red test is `cet`'s `compile_fail`,
   whose `unknown_key` and `storage_key_in_cet` expect box 4's message.
 
-- [ ] **4.** (Claude, delegated by Todd 2026-12-07) **Take them out of `cet`.** The four grammar arms and
+- [x] **4.** (Claude, delegated by Todd 2026-12-07) **Take them out of `cet`.** The four grammar arms and
   the keys' names in its "unknown key" messages; the three flags,
   `of_struct` and their `Keys` fields in `descriptor.rs`; the moved items
   in `private.rs`. No pointing arms (C). `Descriptor` becomes
@@ -91,6 +91,15 @@ Claude writes the docs and every message a dev reads.
   `max_items`, `check`". `unknown_key.stderr` and `storage_key_in_cet.stderr`
   already expect it, written by hand, so a diff there is either a typo of
   mine or a message that drifted.
+
+  DONE 2026-12-07, uncommitted. Both hand-written goldens matched, and no
+  other golden changed. The crate doc in `lib.rs` lost its four rows and
+  its example's storage keys here rather than in box 5, since its doctest
+  would fail otherwise; it now points at `cet-storage`. Green: `cet`,
+  `cet-storage` and both macro crates, tests, doctests, clippy both ways
+  and docs. Red until box 5: `cet-examples`, whose `apcsp.rs` still writes
+  the old keys, so `just ci` is red too. ithell, which builds `cet` by
+  path, breaks the same way until box 7.
 
 - [ ] **5.** (Claude) **cet's docs, examples and memory.** The crate doc's
   table in `lib.rs` loses four rows and points at `cet-storage`, whose

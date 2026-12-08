@@ -3,12 +3,13 @@ use std::{cmp::Ordering, fmt};
 use facet::{Attr, Def, Facet, Field, Shape, Type, UserType};
 
 use super::{Bound, Check};
-use crate::private::Fields;
 
 /// What a model says about one field through `#[facet(cet::…)]`.
 ///
-/// Read with [`FieldDescriptor::of`]. Every field has one; a field with no `cet`
-/// key has an empty one, with no constraints and every flag `false`.
+/// Read with [`FieldDescriptor::of`]. Every field has one; a field with no
+/// `cet` key has an empty one, with no constraints and no check. The storage
+/// keys (`unique` and the rest) are `cet-storage`'s, read with its
+/// `StorageDescriptor`.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct FieldDescriptor {
     /// The value constraints, of the one kind the field's type has. `None`
@@ -19,14 +20,6 @@ pub struct FieldDescriptor {
     /// `cet::check = f`: the model's own rule, run by a reader after the
     /// constraints above, its `Err` text the message (decision G).
     pub validator: Option<Check>,
-    /// `cet::unique`: no two records share this value. A store enforces it;
-    /// a form cannot.
-    pub unique: bool,
-    /// `cet::readonly`: set when the record is created, never changed after.
-    pub readonly: bool,
-    /// `cet::computed`: never supplied by whoever creates the record. The
-    /// type has a `Default` to stand in until it is computed (decision I).
-    pub computed: bool,
 }
 
 /// A field's value constraints, one variant per kind of type
@@ -165,18 +158,6 @@ impl FieldDescriptor {
         keys.descriptor(field.shape()).map_err(refuse)
     }
 
-    /// The struct's `cet::unique_together` lists, in the order written, each
-    /// the field names it covers. Every name is a field of the struct, two
-    /// or more of them and none twice: all checked when the model compiled.
-    pub fn of_struct(shape: &Shape) -> Vec<&'static [&'static str]> {
-        shape
-            .attributes
-            .iter()
-            .filter(|attr| attr.ns == Some("cet") && attr.key == "unique_together")
-            .map(|attr| payload::<Fields>(&format!("`{shape}`"), attr).0)
-            .collect()
-    }
-
     /// Reads every field's `cet` keys in `shape` and every type it holds:
     /// struct fields, enum variants' fields, and what an `Option`, a list, a
     /// set, a map or a `Box` holds, each type once.
@@ -224,9 +205,6 @@ struct Keys {
     min_items: Option<usize>,
     max_items: Option<usize>,
     validator: Option<Check>,
-    unique: bool,
-    readonly: bool,
-    computed: bool,
 }
 
 impl Keys {
@@ -242,9 +220,6 @@ impl Keys {
             "min_items" => self.min_items = Some(*payload::<usize>(shape, attr)),
             "max_items" => self.max_items = Some(*payload::<usize>(shape, attr)),
             "check" => self.validator = Some(*payload::<Check>(shape, attr)),
-            "unique" => self.unique = true,
-            "readonly" => self.readonly = true,
-            "computed" => self.computed = true,
             other => panic!(
                 "field `{}` has `cet::{other}`, which this version of `cet` does not know: \
                  is there more than one version of `cet` in the build?",
@@ -259,9 +234,6 @@ impl Keys {
         Ok(FieldDescriptor {
             constraints,
             validator: self.validator,
-            unique: self.unique,
-            readonly: self.readonly,
-            computed: self.computed,
         })
     }
 
