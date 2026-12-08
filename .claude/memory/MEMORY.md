@@ -4,7 +4,7 @@
 
 ## Start here / how Todd works
 Copied from formoxus's memory on 2026-12-04; where they say "formoxus", read "this repo" too.
-- [**START HERE: next session**](next_session.md) — 2026-12-07: CET_STORAGE boxes 2-4 DONE (3 committed, unpushed; 4 not); examples red until box 5
+- [**START HERE: next session**](next_session.md) — 2026-12-07: CET_STORAGE boxes 1-5 DONE, just ci green (5 uncommitted, nothing pushed); NEXT box 6 formoxus, 7 ithell
 - [User role](user_role.md) — Todd writes core library code; I write tests, plans, memory, investigate; he edits the same files concurrently — re-read first
 - [Todd owns the runtime](feedback_todd_owns_the_runtime.md) — RECURRING: NO scratch stand-in of code he will write, not even "to check tests"; plans give what, why, traps; no finished code unless he asks; tests ahead: NO implementation; docs + dev-facing messages are MINE
 - [Show scope before writing code](feedback_show_scope_before_writing_code.md) — RECURRING: a "yeah" is not approval to write code; say what would change, then wait
@@ -20,8 +20,8 @@ Copied from formoxus's memory on 2026-12-04; where they say "formoxus", read "th
 - [One function, not two](feedback_one_function_not_two.md) — extend an existing function over adding a near-duplicate
 - [Raise parked gaps when built on](feedback_raise_parked_gaps_when_built_on.md) — new code on a path a known-limitation comment warns about: say so
 - [Radical refactors on a branch](feedback_radical_refactors_on_a_branch.md) — big refactor on a branch: one breaking change beats many green steps
-- [Models stay plain](models_stay_plain.md) — no formoxus/storage-specific attributes on models; consumer-agnostic constraints (cet's) may sit on them
-- [Publishing cet](publishing_cet.md) — DECIDED: publish after ithell box 10 uses Ref + #[cet::serde]; fix README + license packaging first
+- [Models stay plain](models_stay_plain.md) — no consumer-named attributes (formoxus::, ithell::) on models; vocabulary crates naming no consumer (cet::, cet_storage::) may (revised 2026-12-07)
+- [Publishing cet](publishing_cet.md) — DECIDED: publish after ithell box 10 uses Ref + #[cet::serde]; fix README + license packaging first; cet-storage after cet
 
 ## Gotchas
 - [Toolchain pin & goldens](toolchain_pin_and_goldens.md) — 1.100.1 + rust-src pinned (bumped 2026-12-05, with apcsp); a golden flips on another stable OR missing rust-src
@@ -33,6 +33,6 @@ Copied from formoxus's memory on 2026-12-04; where they say "formoxus", read "th
 
 ## cet
 - [cet crate](cet_crate.md) — DECIDED 2026-11-29: value types (Email, Password first) live in facet-only crate `cet`, every cet type a formoxus built-in, NO feature gate
-- [Model constraints split](model_constraints_split.md) — DECIDED 2026-12-04 (CET_PLAN K-Q): which constraints go on the model as `cet::`, which on the type, which in `table!`/`form!`
+- [Model constraints split](model_constraints_split.md) — DECIDED 2026-12-04 (CET_PLAN K-Q): which constraints go on the model as `cet::` / `cet_storage::` (2026-12-07), which on the type, which in `table!`/`form!`
 - [cet constraints probe](cet_constraints_probe.md) — PROVEN 2026-11-25, RE-PROBED 2026-12-04: `__attr!` protocol (value `| 1`, no `=`), unique_together, generics, cet-macros; 0.50-rc.7 same; 2026-12-05: reader needs NO unsafe
 - [Dev-defined constraints](dev_defined_constraints.md) — IDEA Todd 2026-12-05, undesigned: devs create their own constraint attributes; open questions in MODEL_CONSTRAINTS_PLAN "Later"

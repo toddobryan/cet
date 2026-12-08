@@ -1,7 +1,8 @@
 //! The examples read back, as a reader (formoxus, `ithell`) would read them.
 //!
-//! 1. Every model passes `FieldDescriptor::verify`: the test an app writes
-//!    once, listing its models, to find what compiles but cannot hold.
+//! 1. Every model passes `FieldDescriptor::verify` and
+//!    `StorageDescriptor::verify`: the test an app writes once, listing its
+//!    models, to find what compiles but cannot hold.
 //! 2. The interesting constraints read back typed.
 //! 3. A small reader, `problems`, applies them to values through `Peek`
 //!    alone, to show the API end to end. Its wording is its own: `cet` says
@@ -13,6 +14,7 @@ use std::collections::BTreeSet;
 use cet::{Constraints, Email, FieldDescriptor, Password};
 use cet_examples::apcsp::{self, Date};
 use cet_examples::formoxus::{self, TimeLimit, Weekday};
+use cet_storage::StorageDescriptor;
 use facet::{Facet, Field, Shape, Type, UserType};
 use facet_reflect::Peek;
 use googletest::prelude::*;
@@ -24,12 +26,15 @@ fn fields(shape: &'static Shape) -> &'static [Field] {
     }
 }
 
-fn descriptor(shape: &'static Shape, name: &str) -> FieldDescriptor {
-    let field = fields(shape)
+fn field(shape: &'static Shape, name: &str) -> &'static Field {
+    fields(shape)
         .iter()
         .find(|field| field.name == name)
-        .unwrap_or_else(|| panic!("{shape} has no field {name}"));
-    FieldDescriptor::of(field).unwrap()
+        .unwrap_or_else(|| panic!("{shape} has no field {name}"))
+}
+
+fn descriptor(shape: &'static Shape, name: &str) -> FieldDescriptor {
+    FieldDescriptor::of(field(shape, name)).unwrap()
 }
 
 /// What a reader applies to one struct value, as messages. Top-level fields
@@ -128,6 +133,7 @@ fn every_model_verifies() {
     ];
     for model in models {
         expect_that!(FieldDescriptor::verify(model), ok(eq(&())), "{model}");
+        expect_that!(StorageDescriptor::verify(model), ok(eq(&())), "{model}");
     }
     // Reached through the models above, so verified too: `Name`, `Assignment`,
     // `AssignmentData`, `AssignmentSettings`, `AssignmentLatePolicy`,
@@ -155,10 +161,6 @@ fn a_storage_assertion_became_a_bound() {
     };
     expect_that!(*min.unwrap().peek().get::<u32>().unwrap(), eq(1));
     expect_that!(max.is_none(), eq(true));
-    expect_that!(
-        FieldDescriptor::of_struct(apcsp::AssignmentVersion::SHAPE),
-        elements_are![eq(&["assignment", "number"].as_slice())]
-    );
 }
 
 #[gtest]
@@ -190,11 +192,28 @@ fn a_bound_of_an_apps_own_type_is_of_that_type() {
 }
 
 #[gtest]
+fn a_storage_unique_together_became_a_key() {
+    // apcsp: `unique_together(fields(assignment, number))`.
+    expect_that!(
+        StorageDescriptor::unique_together(apcsp::AssignmentVersion::SHAPE),
+        elements_are![eq(&["assignment", "number"].as_slice())]
+    );
+}
+
+#[gtest]
 fn flags_are_carried_for_the_store() {
-    let created = descriptor(apcsp::User::SHAPE, "created_at");
-    expect_that!((created.readonly, created.computed), eq((true, true)));
-    let primary = descriptor(apcsp::TeacherRoom::SHAPE, "primary_for");
-    expect_that!((primary.unique, primary.computed), eq((true, true)));
+    let flags = |shape, name| {
+        let storage = StorageDescriptor::of(field(shape, name)).unwrap();
+        (storage.unique, storage.readonly, storage.computed)
+    };
+    expect_that!(
+        flags(apcsp::User::SHAPE, "created_at"),
+        eq((false, true, true))
+    );
+    expect_that!(
+        flags(apcsp::TeacherRoom::SHAPE, "primary_for"),
+        eq((true, false, true))
+    );
 }
 
 #[gtest]

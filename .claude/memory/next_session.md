@@ -1,11 +1,21 @@
 ---
 name: next-session
-description: "HANDOFF. 2026-12-07: CET_STORAGE boxes 2-4 DONE by Claude (3 committed 70dd8c8 unpushed, 4 uncommitted); examples red until box 5"
+description: "HANDOFF. 2026-12-07: CET_STORAGE boxes 1-5 DONE (3, 4 committed, unpushed; 5 not), just ci green; NEXT box 6 formoxus, box 7 ithell"
 metadata:
   type: project
 ---
 
-## ▶ 2026-12-07 (latest): CET_STORAGE boxes 3 and 4 done, by Claude
+## ▶ 2026-12-07 (latest): CET_STORAGE box 5 done, just ci green
+
+Box 4 committed 36a36d6 (Todd: "commit and then do box 5"); nothing
+pushed. Box 5 done, UNCOMMITTED: examples on cet_storage::, README "Storage
+keys", CLAUDE.md layout + rules 1/3, notes atop CET_PLAN and
+MODEL_CONSTRAINTS_PLAN, four memories revised (models_stay_plain now allows
+vocabulary crates naming no consumer). Todd chose to DOCUMENT the clippy
+duplicated_attributes false positive (cet-storage crate doc). NEXT: box 6
+(formoxus docs/memory), box 7 (ithell; red until then).
+
+## 2026-12-07: CET_STORAGE boxes 3 and 4 done, by Claude
 
 Todd DELEGATED boxes 3 and 4 ("Go ahead and write Boxes 3 and 4,
 committing after you finish 3"), a one-time delegation like earlier ones,

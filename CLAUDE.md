@@ -12,12 +12,15 @@ publishing.
 ```
 cet/         — the types (`Email`, `Password`), the constraint grammar
                (`__attr!` in grammar.rs, `Constrained` and its kinds in
-               kind.rs) and its reader (`Descriptor`, descriptors/)
+               kind.rs) and its reader (`FieldDescriptor`, descriptors/)
 cet-macros/  — proc macros the grammar calls: `__pattern!`, `__error!`; no syn
 cet-serde-macros/ — `#[cet::serde]`, re-exported by `cet` with its `serde`
                feature; uses syn
+cet-storage/ — the storage keys (`unique`, `readonly`, `computed`,
+               `unique_together`) under `cet_storage::`, their grammar and
+               their reader (`StorageDescriptor`); depends on `cet`
 examples/    — `cet-examples`, unpublished: apcsp and formoxus models with
-               constraints, read back in tests/models.rs
+               constraints and storage keys, read back in tests/models.rs
 ```
 
 ## Rules a change here must keep
@@ -28,13 +31,19 @@ examples/    — `cet-examples`, unpublished: apcsp and formoxus models with
    behind the optional `serde` feature (off by default). No form library,
    database or regex engine reaches a model through `cet` (`cet-macros`'
    `regress` and `cet-serde-macros`' `syn` run in the compiler only).
+   `cet-storage` adds nothing to that: `facet` and `cet`, and it reaches
+   `cet-macros` only through `cet` (`CET_STORAGE_DECISIONS.md` A).
 2. **No reader owns `cet`.** A rule that is only formoxus's (wording,
    rendering) or only `ithell`'s belongs in that crate. `cet` says what is
    true of the data.
 3. **The models stay plain.** Constraints are written
-   `#[facet(cet::…)]` (decision M in the plan); there is no `cet` derive.
-   The one attribute macro, `#[cet::serde]` (behind the `serde` feature),
-   adds nothing of its own: it writes serde's attributes from facet's.
+   `#[facet(cet::…)]` (decision M in the plan) and storage keys
+   `#[facet(cet_storage::…)]`; there is no derive of ours. A model's
+   attributes come only from vocabulary crates like these two, each for
+   one kind of fact and named for no consumer: never `ithell::` or
+   `formoxus::`. The one attribute macro, `#[cet::serde]` (behind the
+   `serde` feature), adds nothing of its own: it writes serde's attributes
+   from facet's.
 
 ## Plans
 
@@ -50,7 +59,7 @@ examples/    — `cet-examples`, unpublished: apcsp and formoxus models with
 - `CET_STORAGE_DECISIONS.md` and `CET_STORAGE_PLAN.md`: moving `unique`,
   `unique_together`, `readonly` and `computed` into a new crate,
   `cet-storage` (Todd, 2026-12-07; ithell's `ITHELL_DECISIONS.md` AI).
-  Not started; A to C await Todd.
+  A to D decided; boxes 1 to 5 done 2026-12-07, formoxus and ithell next.
 
 ## How Todd works
 
@@ -64,8 +73,8 @@ on, letters for him to answer.
 
 `googletest` (`#[gtest]`, `expect_that!`) throughout. trybuild goldens pin
 compile errors, spans included, in `cet-macros/tests/ui/`,
-`cet/tests/ui/` and `cet/tests/ui-serde/` (the `serde` feature's, run only
-with it on); regenerate with `TRYBUILD=overwrite`, then read the diff.
+`cet/tests/ui/`, `cet-storage/tests/ui/` and `cet/tests/ui-serde/` (the
+`serde` feature's, run only with it on); regenerate with `TRYBUILD=overwrite`, then read the diff.
 The toolchain is pinned (`rust-toolchain.toml`) because goldens depend on
 it; keep it equal to formoxus's.
 

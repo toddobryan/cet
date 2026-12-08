@@ -45,6 +45,7 @@ name = "cet-examples"
 version = "0.1.0"
 dependencies = [
  "cet",
+ "cet-storage",
  "facet",
  "facet-reflect",
  "googletest",

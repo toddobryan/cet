@@ -1,6 +1,6 @@
 # CET_STORAGE_PLAN: moving the storage keys into `cet-storage`
 
-**Status: 2026-12-07, boxes 2 to 4 done (3 committed, 4 not); box 5 is next.** The reasons and the open decisions (A
+**Status: 2026-12-07, boxes 1 to 5 done (box 5 uncommitted); box 6, formoxus, is next.** The reasons and the open decisions (A
 to C) are in `CET_STORAGE_DECISIONS.md`, all decided. ithell's box 6 (the schema) waits
 on this.
 
@@ -101,7 +101,7 @@ Claude writes the docs and every message a dev reads.
   the old keys, so `just ci` is red too. ithell, which builds `cet` by
   path, breaks the same way until box 7.
 
-- [ ] **5.** (Claude) **cet's docs, examples and memory.** The crate doc's
+- [x] **5.** (Claude) **cet's docs, examples and memory.** The crate doc's
   table in `lib.rs` loses four rows and points at `cet-storage`, whose
   own crate doc gets them; `README.md`; `CLAUDE.md`'s layout and rule 3
   (a model's attributes come from vocabulary crates that name no
@@ -111,6 +111,14 @@ Claude writes the docs and every message a dev reads.
   `CET_PLAN.md` where they place these keys; and the memories
   `models_stay_plain`, `model_constraints_split`, `cet_crate` and
   `publishing_cet` (one more crate to publish).
+
+  DONE 2026-12-07, uncommitted; `just ci` green (181 tests). The examples
+  have 21 `cet_storage::` keys (the 36 counted before included other
+  `cet::` mentions), depend on `cet-storage`, and verify every model with
+  both readers. `cet-storage`'s crate doc tells devs to allow clippy's
+  `duplicated_attributes` on a struct with two `unique_together` lists
+  sharing a field (Todd, 2026-12-07: document it). The old plans get a
+  note at the top rather than a rewrite.
 
 - [ ] **6.** (Claude) **formoxus's docs and memory.** Its
   `MODEL_CONSTRAINTS_PLAN.md` H and I, `CONSTRAINTS_PLAN.md` and

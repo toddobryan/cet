@@ -34,3 +34,9 @@ formoxus ([[models-stay-plain]]).
 
 **How to apply:** read `formoxus/CET_PLAN.md`; a new value type means a
 type in `cet` (or a facet-implemented crate type), never one in formoxus.
+
+**2026-12-07:** the workspace now has a sibling vocabulary crate,
+`cet-storage` (`unique`, `readonly`, `computed`, `unique_together`),
+depending on `cet` and reaching `cet-macros` only through it. `cet` keeps the
+value types, the value constraints and `FieldDescriptor` (renamed from
+`Descriptor`).

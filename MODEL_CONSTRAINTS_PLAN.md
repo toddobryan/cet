@@ -1,5 +1,12 @@
 # Model constraints in `cet`: `#[facet(cet::…)]` on a plain model
 
+**Note, 2026-12-07:** `unique`, `unique_together`, `readonly` and
+`computed` have moved to the `cet-storage` crate and are written
+`cet_storage::unique` and so on, read back with
+`cet_storage::StorageDescriptor`; `cet`'s `Descriptor` is now
+`FieldDescriptor`, without the flags. Their meaning did not change. What
+this plan says about them is history: see `CET_STORAGE_DECISIONS.md`.
+
 Status: 2026-12-04. Written by Claude at Todd's request in the formoxus repo,
 the day `cet` (Email and Password) merged into formoxus's `main`; moved here
 the same day, when `cet` became its own repo, and split in two. This half is

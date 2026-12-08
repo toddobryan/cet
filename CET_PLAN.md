@@ -1,5 +1,12 @@
 # `cet`: value types for plain models, and formoxus's fields for them
 
+**Note, 2026-12-07:** `unique`, `unique_together`, `readonly` and
+`computed` have moved to the `cet-storage` crate and are written
+`cet_storage::unique` and so on, read back with
+`cet_storage::StorageDescriptor`; `cet`'s `Descriptor` is now
+`FieldDescriptor`, without the flags. Their meaning did not change. What
+this plan says about them is history: see `CET_STORAGE_DECISIONS.md`.
+
 Status: 2026-12-04. DONE: A to I decided, boxes 1 to 7 done, merged into
 formoxus's `main`. Written in the formoxus repo, as `formoxus/CET_PLAN.md`,
 and moved here with its history when `cet` became its own repo the same

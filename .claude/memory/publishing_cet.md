@@ -1,6 +1,6 @@
 ---
 name: publishing-cet
-description: "DECIDED 2026-12-06: publish cet only after ithell's first table (ITHELL_PLAN box 10) uses Ref and #[cet::serde]; then fix the README and license packaging first"
+description: "DECIDED 2026-12-06: publish cet only after ithell's first table (ITHELL_PLAN box 10) uses Ref and #[cet::serde]; then fix the README and license packaging first; cet-storage published too, after cet"
 metadata:
   type: project
 ---
@@ -24,3 +24,9 @@ at the README then):
    at the root. Symlink or copy them into each crate folder.
 
 Check with `cargo package --list -p <crate>`.
+
+**2026-12-07: one more crate, `cet-storage`,** published after `cet` (it
+depends on it), with the shared version. Its `description` is set; it needs
+the same README and license fixes. The root README now has a "Storage keys"
+section, but `cet-storage` may want its own README rather than the shared
+one. Not yet checked: whether the name is free on crates.io.

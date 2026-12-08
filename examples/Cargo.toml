@@ -12,10 +12,12 @@ publish = false
 [lints]
 workspace = true
 
-# What a models crate depends on: facet and cet, nothing else.
+# What a stored models crate depends on: facet, cet and cet-storage,
+# nothing else.
 [dependencies]
 facet = { workspace = true }
-cet = { path = "../cet" }
+cet = { workspace = true }
+cet-storage = { path = "../cet-storage" }
 
 [dev-dependencies]
 facet-reflect = { workspace = true }

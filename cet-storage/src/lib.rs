@@ -41,6 +41,36 @@
 //! A crate may be renamed where it is used: after `use cet_storage as ds;`,
 //! `#[facet(ds::unique)]` is the same key, read back the same way.
 //!
+//! # clippy and two `unique_together` lists
+//!
+//! clippy's `duplicated_attributes` lint, on by default, reads a field named
+//! in two `unique_together` lists on one struct as an attribute written
+//! twice, even when the lists differ, as `(row, number)` and `(row, number,
+//! hall)` do. It is wrong there, and no macro can silence a lint on the
+//! dev's own attribute, so allow it on the struct:
+//!
+//! ```
+//! use facet::Facet;
+//!
+//! #[allow(
+//!     clippy::duplicated_attributes,
+//!     reason = "two `unique_together` lists share a field"
+//! )]
+//! #[derive(Facet)]
+//! #[facet(
+//!     cet_storage::unique_together(room, starts_at),
+//!     cet_storage::unique_together(teacher, starts_at)
+//! )]
+//! struct Lesson {
+//!     room: String,
+//!     teacher: String,
+//!     starts_at: u64,
+//! }
+//! ```
+//!
+//! A list that names the same fields as another, in any order, is a real
+//! mistake, and [`StorageDescriptor::verify`] refuses it.
+//!
 //! A reader reads them back with [`StorageDescriptor`]. A key written twice
 //! on a field is an error from [`StorageDescriptor::of`];
 //! [`StorageDescriptor::verify`] finds all of a model's, a repeated

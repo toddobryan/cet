@@ -1,12 +1,13 @@
 //! Models from apcsp (`apcsp-dioxus/crates/models`), with what their
 //! `#[surreal_table(…)]` attributes and doc comments say about the data
-//! written as `cet` constraints instead.
+//! written as `cet` constraints instead, and what they say about storing it
+//! as `cet-storage` keys.
 //!
 //! apcsp's own types that are not models (`RecordId`, `Ref<T>`, chrono's
 //! dates) are replaced by small stand-ins at the bottom, so this crate
-//! depends on `facet` and `cet` alone, as a models crate would. Each model
-//! says which of its constraints apcsp states today ("apcsp:") and which are
-//! added to show a key ("shown:").
+//! depends on `facet`, `cet` and `cet-storage` alone, as a models crate
+//! would. Each model says which of its constraints apcsp states today
+//! ("apcsp:") and which are added to show a key ("shown:").
 
 use std::marker::PhantomData;
 
@@ -22,7 +23,7 @@ use facet::Facet;
 /// `value = "time::now()", readonly`. Here the assertion is gone: the field's
 /// TYPE, `cet::Email`, says it to every reader, which is `CET_PLAN.md`'s
 /// point. The storage layer's `time::now()` is how a store computes the
-/// value; `cet::computed` only says whoever creates a user does not supply
+/// value; `cet_storage::computed` only says whoever creates a user does not supply
 /// it.
 ///
 /// shown: `username`'s length and pattern.
@@ -30,23 +31,23 @@ use facet::Facet;
 pub struct User {
     pub id: RecordId,
     #[facet(
-        cet::unique,
+        cet_storage::unique,
         cet::min_length = 2,
         cet::max_length = 30,
         cet::pattern = "[a-z0-9_.]+"
     )]
     pub username: String,
     pub name: Option<Name>,
-    #[facet(cet::unique)]
+    #[facet(cet_storage::unique)]
     pub email: Email,
     pub is_active: bool,
     pub must_change_password: bool,
     /// DECISION (I): `computed` needs a `Default` to stand in until the
     /// store fills it, so `Timestamp` derives one. chrono's `DateTime<Utc>`,
     /// which apcsp uses, has one (the epoch).
-    #[facet(cet::readonly, cet::computed)]
+    #[facet(cet_storage::readonly, cet_storage::computed)]
     pub created_at: Timestamp,
-    #[facet(cet::computed)]
+    #[facet(cet_storage::computed)]
     pub last_modified: Timestamp,
     pub last_login: Option<Timestamp>,
 }
@@ -91,7 +92,7 @@ pub struct Credentials {
 #[derive(Facet, Clone, Debug, PartialEq)]
 pub struct Student {
     pub id: RecordId,
-    #[facet(cet::unique, cet::pattern = "[0-9]{6,10}")]
+    #[facet(cet_storage::unique, cet::pattern = "[0-9]{6,10}")]
     pub jcps_id: String,
     #[facet(cet::min = 2000, cet::max = 2100)]
     pub graduation_year: u16,
@@ -125,10 +126,10 @@ pub enum Magnet {
 #[derive(Facet, Clone, Debug, PartialEq)]
 pub struct Period {
     pub id: RecordId,
-    #[facet(cet::unique)]
+    #[facet(cet_storage::unique)]
     pub name: String,
     pub order: u8,
-    #[facet(cet::unique, cet::pattern = "[a-z0-9]+(-[a-z0-9]+)*")]
+    #[facet(cet_storage::unique, cet::pattern = "[a-z0-9]+(-[a-z0-9]+)*")]
     pub slug: String,
 }
 
@@ -143,10 +144,10 @@ pub struct Period {
 #[derive(Facet, Clone, Debug, PartialEq)]
 pub struct Term {
     pub id: RecordId,
-    #[facet(cet::unique)]
+    #[facet(cet_storage::unique)]
     pub name: String,
     pub academic_year: Ref<AcademicYear>,
-    #[facet(cet::unique)]
+    #[facet(cet_storage::unique)]
     pub slug: String,
     pub start_date: Date,
     pub end_date: Date,
@@ -156,7 +157,7 @@ pub struct Term {
 #[derive(Facet, Clone, Debug, PartialEq)]
 pub struct AcademicYear {
     pub id: RecordId,
-    #[facet(cet::unique)]
+    #[facet(cet_storage::unique)]
     pub name: String,
 }
 
@@ -170,7 +171,7 @@ pub struct AcademicYear {
 pub struct Section {
     pub id: RecordId,
     pub course: Ref<Course>,
-    #[facet(cet::unique)]
+    #[facet(cet_storage::unique)]
     pub section_id: String,
     #[facet(cet::min_items = 1)]
     pub terms: Vec<Ref<Term>>,
@@ -183,9 +184,9 @@ pub struct Section {
 #[derive(Facet, Clone, Debug, PartialEq)]
 pub struct Course {
     pub id: RecordId,
-    #[facet(cet::unique)]
+    #[facet(cet_storage::unique)]
     pub name: String,
-    #[facet(cet::unique)]
+    #[facet(cet_storage::unique)]
     pub master_number: String,
 }
 
@@ -193,7 +194,7 @@ pub struct Course {
 #[derive(Facet, Clone, Debug, PartialEq)]
 pub struct Room {
     pub id: RecordId,
-    #[facet(cet::unique)]
+    #[facet(cet_storage::unique)]
     pub name: String,
 }
 
@@ -204,11 +205,11 @@ pub struct Room {
 /// expression is how the store computes it; the model only says that it is
 /// computed and unique.
 #[derive(Facet, Clone, Debug, PartialEq)]
-#[facet(cet::unique_together(teacher, room))]
+#[facet(cet_storage::unique_together(teacher, room))]
 pub struct TeacherRoom {
     pub id: RecordId,
     pub is_primary: bool,
-    #[facet(cet::unique, cet::computed)]
+    #[facet(cet_storage::unique, cet_storage::computed)]
     pub primary_for: Option<Ref<Teacher>>,
     pub teacher: Ref<Teacher>,
     pub room: Ref<Room>,
@@ -229,14 +230,14 @@ pub struct Teacher {
 /// the store. All four are `cet` keys now, and the doc comment's "1, 2, 3, …"
 /// is `cet::min = 1`.
 #[derive(Facet, Clone, Debug, PartialEq)]
-#[facet(cet::unique_together(assignment, number))]
+#[facet(cet_storage::unique_together(assignment, number))]
 pub struct AssignmentVersion {
     pub id: RecordId,
     pub assignment: Ref<Assignment>,
     #[facet(cet::min = 1)]
     pub number: u32,
     pub data: AssignmentData,
-    #[facet(cet::readonly, cet::computed)]
+    #[facet(cet_storage::readonly, cet_storage::computed)]
     pub created_at: Timestamp,
 }
 
@@ -251,7 +252,7 @@ pub struct Assignment {
     pub course: Ref<Course>,
     #[facet(cet::min_length = 1, cet::max_length = 200)]
     pub name: String,
-    #[facet(cet::readonly, cet::computed)]
+    #[facet(cet_storage::readonly, cet_storage::computed)]
     pub created_at: Timestamp,
     pub data: AssignmentData,
 }
@@ -319,7 +320,7 @@ pub enum AssignmentLatePolicy {
 /// NOT EXPRESSIBLE: that assertion, like [`Term`]'s dates. It stays the
 /// store's (`ithell`'s).
 #[derive(Facet, Clone, Debug, PartialEq)]
-#[facet(cet::unique_together(assignment, assignee))]
+#[facet(cet_storage::unique_together(assignment, assignee))]
 pub struct IsAssignedTo {
     pub id: RecordId,
     pub available_at: Option<Timestamp>,

@@ -173,7 +173,7 @@ fn refuse_serde_keys(attrs: &[Attribute], keys: &[&str], errors: &mut Errors) {
 
 /// Every key of every `#[NAME(…)]` in `attrs`. Read as `Meta`, which takes
 /// all three shapes (`untagged`, `key = value`, `key(…)`), so the keys this
-/// macro ignores (`cet::min = 1`, `cet::unique_together(a, b)`,
+/// macro ignores (`cet::min = 1`, `cet_storage::unique_together(a, b)`,
 /// `invariants = Email::is_valid`) need nothing to skip them.
 fn metas(attrs: &[Attribute], name: &str, errors: &mut Errors) -> Vec<Meta> {
     let mut metas = Vec::new();

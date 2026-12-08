@@ -33,7 +33,6 @@ attribute, under `cet::`:
 use facet::Facet;
 
 #[derive(Facet)]
-#[facet(cet::unique_together(course, number))]
 struct Unit {
     #[facet(cet::min_length = 1, cet::max_length = 30)]
     name: String,
@@ -42,8 +41,6 @@ struct Unit {
     number: u32,
     #[facet(cet::min_items = 1)]
     topics: Vec<String>,
-    #[facet(cet::readonly, cet::computed)]
-    created_at: u64,
 }
 ```
 
@@ -51,19 +48,49 @@ struct Unit {
 - **On text**: `min_length`, `max_length` (characters), `pattern` (HTML's
   syntax, checked when the model compiles).
 - **On a list or a set**: `min_items`, `max_items`.
-- **On any field**: `check = f`, where `f` is `fn(&T) -> Result<(), String>`;
-  `unique`, `readonly`, `computed`.
-- **On the struct**: `unique_together(a, b, …)`.
+- **On any field**: `check = f`, where `f` is `fn(&T) -> Result<(), String>`.
 
 On an `Option`, a constraint applies when there is a value. A key that does
-not fit the field's type, a misspelt key, a bad regular expression and a
-`unique_together` naming no field are compile errors, at the token at fault.
+not fit the field's type, a misspelt key and a bad regular expression are
+compile errors, at the token at fault.
 
 A reader (a form library, a storage layer) reads them back with
-`cet::Descriptor::of(field)`; `cet::Descriptor::verify(shape)` checks a whole
-model in a test, for what compiles but cannot hold (`min` above `max`).
-`examples/` has models from apcsp and formoxus written this way, and the
-design is [`MODEL_CONSTRAINTS_PLAN.md`](MODEL_CONSTRAINTS_PLAN.md).
+`cet::FieldDescriptor::of(field)`; `cet::FieldDescriptor::verify(shape)`
+checks a whole model in a test, for what compiles but cannot hold (`min`
+above `max`). `examples/` has models from apcsp and formoxus written this
+way, and the design is [`MODEL_CONSTRAINTS_PLAN.md`](MODEL_CONSTRAINTS_PLAN.md).
+
+## Storage keys
+
+What means something only once a model is stored is a crate of its own,
+`cet-storage`, written the same way under `cet_storage::`, so a model that
+is never stored never sees it:
+
+```rust
+use facet::Facet;
+
+#[derive(Facet)]
+#[facet(cet_storage::unique_together(course, number))]
+struct Unit {
+    #[facet(cet_storage::unique, cet::max_length = 30)]
+    slug: String,
+    course: String,
+    number: u32,
+    #[facet(cet_storage::readonly, cet_storage::computed)]
+    created_at: u64,
+}
+```
+
+- **On any field**: `unique`, `readonly`, and `computed`, which needs the
+  type to have a `Default` to stand in until the value is computed.
+- **On the struct**: `unique_together(a, b, …)`, two fields or more, each
+  checked to be one of the struct's when the model compiles.
+
+A storage layer reads them back with
+`cet_storage::StorageDescriptor::of(field)` and
+`StorageDescriptor::unique_together(shape)`, and
+`StorageDescriptor::verify(shape)` finds a key written twice. The design is
+[`CET_STORAGE_DECISIONS.md`](CET_STORAGE_DECISIONS.md).
 
 ## serde
 
@@ -106,11 +133,12 @@ more to write.
 ## Crates
 
 - `cet`: the types, the constraint grammar and its reader.
+- `cet-storage`: the storage keys and their reader. Depends on `cet`.
 - `cet-macros`: proc macros behind the grammar. Not used directly.
 - `cet-serde-macros`: `#[cet::serde]`, through `cet`'s `serde` feature.
   Not used directly.
-- `examples` (`cet-examples`, not published): real models with constraints,
-  read back in its tests.
+- `examples` (`cet-examples`, not published): real models with constraints
+  and storage keys, read back in its tests.
 
 ## License
 
