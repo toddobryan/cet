@@ -1,9 +1,32 @@
 ---
 name: next-session
-description: "HANDOFF. 2026-12-05 (latest): REF_AND_REPR A-J ALL DECIDED (B: DB makes ids, new model has Ref::default(), ithell B/H revised by Claude). Ref API agreed; T: Facet bound goes on new/Default/FromStr (finding 7), boxes 3-10 DONE, cet pushed; ithell edits uncommitted. Mutation check DONE. "
+description: "HANDOFF. 2026-12-07: cet-storage A-C DECIDED (FieldDescriptor rename too) (CET_STORAGE_DECISIONS/PLAN, uncommitted); Todd to decide A-C, then Claude writes box 2 tests"
 metadata:
   type: project
 ---
+
+## ▶ 2026-12-07: cet-storage A-C decided
+
+Todd: A cet-storage depends on cet (re-exports `cet::__error`), B crate
+renamed from cet-datastore to cet-storage, readers
+`cet_storage::StorageDescriptor` and `cet::FieldDescriptor` (rename of
+`Descriptor`, + `FieldDescriptorError`), C no pointer arms. Files renamed
+CET_STORAGE_DECISIONS.md / CET_STORAGE_PLAN.md, box 1 ticked. NEXT:
+Claude's box 2 tests.
+
+## 2026-12-07: cet-storage planned
+
+Todd (in an ithell session): `unique`, `unique_together`, `readonly` and
+`computed` mean something only for stored models, so they move to a new
+crate in this workspace, `cet-storage` (his name; `use cet_storage as
+ds` to shorten). Rule "models stay plain" revised: attributes from
+vocabulary crates that name no consumer are fine; `ithell::`/`formoxus::`
+are not. Claude wrote CET_STORAGE_DECISIONS.md + CET_STORAGE_PLAN.md (9
+boxes), UNCOMMITTED. Checked: facet emits `ns::__attr!(@ns { ns } …)` as
+written, and cet's grammar writes `Some("cet")` itself, so an alias works
+if cet-storage writes `Some("cet_storage")`. NEXT: Todd decides A
+(deps: facet + cet-macros, not cet), B (reader `cet_storage::StorageDescriptor`),
+C (cet refuses old keys with a pointer); then Claude's box 2 tests.
 
 ## ▶ 2026-12-06 (latest): cet's REF_AND_REPR work is DONE and pushed
 

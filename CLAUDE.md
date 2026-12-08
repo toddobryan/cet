@@ -47,6 +47,10 @@ examples/    — `cet-examples`, unpublished: apcsp and formoxus models with
   by ithell before it can read a model (ithell's `ITHELL_PLAN.md` boxes 1
   and 2). DONE 2026-12-06. The decisions (why) and the plan (the boxes)
   are two files so both can be open at once.
+- `CET_STORAGE_DECISIONS.md` and `CET_STORAGE_PLAN.md`: moving `unique`,
+  `unique_together`, `readonly` and `computed` into a new crate,
+  `cet-storage` (Todd, 2026-12-07; ithell's `ITHELL_DECISIONS.md` AI).
+  Not started; A to C await Todd.
 
 ## How Todd works
 
