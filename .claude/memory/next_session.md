@@ -1,11 +1,21 @@
 ---
 name: next-session
-description: "HANDOFF. 2026-12-07: CET_STORAGE boxes 1-5 DONE (3, 4 committed, unpushed; 5 not), just ci green; NEXT box 6 formoxus, box 7 ithell"
+description: "HANDOFF. 2026-12-07: CET_STORAGE DONE (boxes 1-9), cet/ithell/formoxus committed and pushed; nothing open in cet"
 metadata:
   type: project
 ---
 
-## ▶ 2026-12-07 (latest): CET_STORAGE box 5 done, just ci green
+## ▶ 2026-12-07 (latest): CET_STORAGE DONE, boxes 1-9
+
+Todd: "Commit and push and then do boxes 6 - 9." cet boxes 3-5 pushed
+(e731963 last code commit). Box 6: formoxus MODEL_CONSTRAINTS_PLAN note +
+2 memory copies. Box 7: ithell TableSpec reads FieldDescriptor +
+StorageDescriptor, just ci green (191). Box 8 handoff in the plan (what
+changed: D, rename in box 3, clippy note). Box 9: committed cet, ithell,
+formoxus and pushed. Nothing open in cet; ithell's next is
+with_conversion::<T,R>. Still open from earlier: publishing (now 5 crates).
+
+## 2026-12-07: CET_STORAGE box 5 done, just ci green
 
 Box 4 committed 36a36d6 (Todd: "commit and then do box 5"); nothing
 pushed. Box 5 done, UNCOMMITTED: examples on cet_storage::, README "Storage

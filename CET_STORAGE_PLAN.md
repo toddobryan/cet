@@ -1,6 +1,6 @@
 # CET_STORAGE_PLAN: moving the storage keys into `cet-storage`
 
-**Status: 2026-12-07, boxes 1 to 5 done (box 5 uncommitted); box 6, formoxus, is next.** The reasons and the open decisions (A
+**Status: 2026-12-07, DONE: boxes 1 to 9.** The reasons and the open decisions (A
 to C) are in `CET_STORAGE_DECISIONS.md`, all decided. ithell's box 6 (the schema) waits
 on this.
 
@@ -120,14 +120,20 @@ Claude writes the docs and every message a dev reads.
   sharing a field (Todd, 2026-12-07: document it). The old plans get a
   note at the top rather than a rewrite.
 
-- [ ] **6.** (Claude) **formoxus's docs and memory.** Its
+- [x] **6.** (Claude) **formoxus's docs and memory.** Its
   `MODEL_CONSTRAINTS_PLAN.md` H and I, `CONSTRAINTS_PLAN.md` and
   `ATTRIBUTES_PLAN.md` name `cet::readonly` and the rest; they become
   `cet_storage::`. formoxus's code reads none of them, so only its docs
   and its copies of the two memories change. `cargo check` in formoxus
   confirms nothing it uses from `cet` went away.
 
-- [ ] **7.** (Claude, then Todd) **ithell.** Claude: `cet-storage` as a
+  DONE 2026-12-07. Only `MODEL_CONSTRAINTS_PLAN.md` names the keys: a note
+  at its top, and two lines saying box 5 reads `StorageDescriptor` and so
+  brings `cet-storage` in. The `readonly` in `CONSTRAINTS_PLAN.md` and
+  `ATTRIBUTES_PLAN.md` is HTML's attribute, not ours. The two memories are
+  the cet ones, copied. `cargo check` passes.
+
+- [x] **7.** (Claude, then Todd; all Claude's, delegated) **ithell.** Claude: `cet-storage` as a
   path dependency beside `cet`, and `tests/table_spec.rs`'s models written
   with `cet_storage::` keys. Todd: `TableSpec` reads `StorageDescriptor` where it
   read `Descriptor`'s flags, and `FieldDescriptor` where it read
@@ -135,9 +141,23 @@ Claude writes the docs and every message a dev reads.
   and `unique_together` from `StorageDescriptor::unique_together` when box 6 needs
   it. Green after this: ithell's `just ci`.
 
-- [ ] **8.** (Claude) **`just ci` green in cet and ithell, and the
+  DONE 2026-12-07, ithell's `just ci` green (191 tests). `TableSpec`'s
+  `FieldSpec` holds both readers; its `FieldDescriptor` is unread until
+  box 6, behind an `expect(dead_code)`. `TableSpec::new` now panics with
+  `cet-storage`'s reason for a storage key written twice, as it already did
+  with `cet`'s, and two new tests pin both. `unique_together` is for box 6.
+
+- [x] **8.** (Claude) **`just ci` green in cet and ithell, and the
   handoff.** Say which decisions changed while building, tick ithell's
   side (`ITHELL_DECISIONS.md` AI), and update both repos' memory.
 
-- [ ] **9.** (Todd) **Commit,** cet first, then ithell, since ithell's CI
+  DONE 2026-12-07. What changed while building: decision D (a repeated
+  `unique_together` refused by `verify`) is new, so
+  `StorageDescriptorError` names a place (`at`), not a field; the rename to
+  `FieldDescriptor` came in box 3 rather than box 4; `cet`'s crate doc
+  changed in box 4, for its doctest; clippy's `duplicated_attributes`
+  misfires on two `unique_together` lists sharing a field, documented in
+  `cet-storage`'s crate doc (Todd's choice). A to C held as decided.
+
+- [x] **9.** (Claude, at Todd's request) **Commit,** cet first, then ithell, since ithell's CI
   clones cet.
