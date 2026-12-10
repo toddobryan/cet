@@ -13,14 +13,16 @@
 //!    variant's own for that variant's fields, as in facet's derive.
 //! 3. On each field, named or not, of a struct or a variant: `default`,
 //!    when the field has `#[facet(default)]` or the struct holding it does.
-//!    facet fills a missing field from the FIELD's type's `Default` either
-//!    way, which is what serde's field `default` does; on the struct,
-//!    serde's would take the struct's `Default` instead, so it is never
-//!    written there (`REF_AND_REPR_DECISIONS.md`, K). On an enum, facet's
-//!    `default` fills no variant's fields, so it is not copied. A field whose
-//!    type has no `Default` is then serde's compile error, at that field.
-//!    `#[facet(default = expr)]` is refused: serde's takes a function, not
-//!    an expression.
+//!    A missing field then gets the FIELD's type's `Default`, which is what
+//!    serde's field `default` does and Ithell's read does; serde's on the
+//!    struct would take the struct's `Default` instead, so it is never
+//!    written there (`REF_AND_REPR_DECISIONS.md`, K). A struct's
+//!    `#[facet(default)]` needs `#[derive(Default)]` below the macro, so
+//!    the struct's `Default` is that same field-by-field value and every
+//!    reader agrees (K, L). A field whose type has no `Default` is then a
+//!    compile error, at that field. `#[facet(default)]` on an enum is
+//!    refused: it fills in nothing (L). `#[facet(default = expr)]` is
+//!    refused: serde's takes a function, not an expression.
 //!
 //! A refusal is a compile error followed by the item exactly as written, so
 //! that the error is the only one: without the item, every use of the type
@@ -40,6 +42,13 @@ const NOT_A_MODEL: &str = "`#[cet::serde]` goes on a struct or an enum";
 const DEFAULT_EXPR: &str = "`#[cet::serde]` copies `#[facet(default)]` to serde, but not \
      `default = …`: serde's takes a function, not an expression. Give the field's type a \
      `Default` that returns this value and write `#[facet(default)]`";
+const ENUM_DEFAULT: &str = "`#[facet(default)]` on an enum fills in nothing, not even a \
+     missing field of a variant. For the enum's `Default`, derive it and mark a variant \
+     `#[default]`; to fill in a variant's missing field, write `#[facet(default)]` on that field";
+const STRUCT_DEFAULT_WITHOUT_DERIVE: &str = "`#[facet(default)]` on a struct fills each missing \
+     field with its type's `Default`, which is the struct's `Default` only when that is derived: \
+     write `#[derive(Default)]` below `#[cet::serde]`. A hand-written `Default` is never used for \
+     a missing field; for another value, give the field's type a `Default` that returns it";
 const NO_SERDE_DERIVE: &str = "`#[cet::serde]` must be written above the `#[derive(…)]` that \
      names `Serialize` or `Deserialize`; it sees no such derive below it";
 
@@ -68,11 +77,19 @@ fn expand(args: TokenStream, item: TokenStream) -> syn::Result<TokenStream> {
     match &mut item {
         Item::Struct(model) => {
             let keys = container(&mut model.attrs, &mut errors)?;
+            if let Some(key) = &keys.default
+                && !model.attrs.iter().any(|attr| derives(attr, &["Default"]))
+            {
+                errors.push(syn::Error::new_spanned(key, STRUCT_DEFAULT_WITHOUT_DERIVE));
+            }
             let rule = keys.rule();
-            field_attrs(&mut model.fields, rule, keys.default, &mut errors);
+            field_attrs(&mut model.fields, rule, keys.default.is_some(), &mut errors);
         }
         Item::Enum(model) => {
             let keys = container(&mut model.attrs, &mut errors)?;
+            if let Some(key) = &keys.default {
+                errors.push(syn::Error::new_spanned(key, ENUM_DEFAULT));
+            }
             let rule = keys.rule();
             for variant in &mut model.variants {
                 refuse_serde_keys(&variant.attrs, VARIANT_KEYS, &mut errors);
@@ -97,7 +114,10 @@ fn expand(args: TokenStream, item: TokenStream) -> syn::Result<TokenStream> {
 /// after the last `#[derive(…)]`, where serde's derive sees them as its own
 /// (box 1, finding 6). Returns the item's facet keys, for `rename_all`.
 fn container(attrs: &mut Vec<Attribute>, errors: &mut Errors) -> syn::Result<FacetKeys> {
-    if !attrs.iter().any(derives_serde) {
+    if !attrs
+        .iter()
+        .any(|attr| derives(attr, &["Serialize", "Deserialize"]))
+    {
         return Err(syn::Error::new(Span::call_site(), NO_SERDE_DERIVE));
     }
     refuse_serde_keys(attrs, CONTAINER_KEYS, errors);
@@ -127,17 +147,17 @@ fn container(attrs: &mut Vec<Attribute>, errors: &mut Errors) -> syn::Result<Fac
     Ok(keys)
 }
 
-/// Whether `attr` is a `#[derive(…)]` naming `Serialize` or `Deserialize`,
-/// by any path (`serde::Serialize` too).
-fn derives_serde(attr: &Attribute) -> bool {
+/// Whether `attr` is a `#[derive(…)]` naming one of `traits`, by any path
+/// (`serde::Serialize` too).
+fn derives(attr: &Attribute, traits: &[&str]) -> bool {
     attr.path().is_ident("derive")
         && attr
             .parse_args_with(Punctuated::<Path, Token![,]>::parse_terminated)
             .is_ok_and(|paths| {
                 paths.iter().any(|path| {
-                    path.segments.last().is_some_and(|last| {
-                        last.ident == "Serialize" || last.ident == "Deserialize"
-                    })
+                    path.segments
+                        .last()
+                        .is_some_and(|last| traits.iter().any(|name| last.ident == name))
                 })
             })
 }
@@ -156,7 +176,7 @@ fn field_attrs(
         let keys = FacetKeys::of(&field.attrs, errors);
         if let Some(key) = &keys.default_expr {
             errors.push(syn::Error::new_spanned(key, DEFAULT_EXPR));
-        } else if keys.default || all_default {
+        } else if keys.default.is_some() || all_default {
             // At the field's type, where serde's "`Default` is not
             // implemented" belongs.
             let span = field.ty.span();
@@ -226,8 +246,8 @@ struct FacetKeys {
     untagged: bool,
     rename_all: Option<LitStr>,
     rename: Option<LitStr>,
-    /// `default`, with no value.
-    default: bool,
+    /// The key of a `default` with no value.
+    default: Option<Path>,
     /// The key of a `default = expr`, which is refused.
     default_expr: Option<Path>,
 }
@@ -244,7 +264,7 @@ impl FacetKeys {
             }
             if path.is_ident("default") {
                 match &meta {
-                    Meta::Path(_) => keys.default = true,
+                    Meta::Path(_) => keys.default = Some(path.clone()),
                     _ => keys.default_expr = Some(path.clone()),
                 }
                 continue;

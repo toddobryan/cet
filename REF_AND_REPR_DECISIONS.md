@@ -310,8 +310,36 @@ on a container:
 writing the tests). So it is not copied, and Ithell's read ignores it too.
 
 Not covered: facet fills in a whole struct from its `Default` when NO
-field is present, where serde (and Ithell) fill each field. Pinned in
-`tests/serde_macro.rs`.
+field is present, where serde (and Ithell) fill each field. Settled by L.
+
+**L. What `default` means, settled. DECIDED (Todd, 2026-12-10).** The
+meaning is the one serde (as `#[cet::serde]` writes it) and Ithell
+already share: a missing field gets its own type's `Default`. facet is
+used for reflection, not serialization, so facet-json is not the
+reference; it runs only in cet's tests. Where it differed (K's "not
+covered"), the rules below make it agree anyway.
+
+1. **A struct's `#[facet(default)]` needs `#[derive(Default)]`** below
+   the macro, or it is refused at the key. A derived `Default` is each
+   field's type's `Default`, so the struct's `Default`, facet-json's
+   empty-object read and serde's old container meaning all give the same
+   value. It also closes a trap apcsp fell into: on `main`,
+   `AssignmentSettings` had a hand-written `Default` (`late_policy:
+   Accept`) that K's per-field reading silently stopped using.
+2. **`#[facet(default)]` on an enum is refused,** at the key. It fills in
+   nothing (not a variant's missing field, not a missing value of the
+   enum), so writing it could only mislead. The enum's `Default` comes
+   from `#[derive(Default)]` and `#[default]` on a variant.
+3. **A missing list, map or set stays refused** by serde and Ithell,
+   though facet-json fills it in empty. On `main` neither serde nor
+   surreal-table's `SurrealValue` defaulted one either.
+4. **What a hand-written `Default` could do that this cannot:** give a
+   field a value other than its type's `Default`, or one worked out from
+   other fields. The first is K3's `default = expr`, still refused since
+   no model needs it. If it is ever allowed, rule 1 needs rethinking: a
+   derived `Default` would then disagree with the read. The second is
+   never wanted for reading, since the default would ignore the stored
+   fields it was worked out from.
 
 ## B's conflict, resolved
 

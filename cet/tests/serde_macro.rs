@@ -424,23 +424,14 @@ fn a_fields_default_is_copied() {
     );
 }
 
-/// Its own `Default` gives `rounds` 5; a missing `rounds` is still 0, its
-/// type's `Default`, in both readers.
+/// A missing field gets its type's `Default`, in both readers. The struct's
+/// `Default` must be derived (K, L), so it is that same value.
 #[cet::serde]
-#[derive(Facet, Serialize, Deserialize, Debug, PartialEq)]
+#[derive(Facet, Serialize, Deserialize, Debug, PartialEq, Default)]
 #[facet(default)]
 struct Round {
     rounds: u32,
     name: String,
-}
-
-impl Default for Round {
-    fn default() -> Self {
-        Self {
-            rounds: 5,
-            name: "five".to_string(),
-        }
-    }
 }
 
 #[gtest]
@@ -458,45 +449,12 @@ fn a_structs_default_is_copied_to_each_field() {
     );
 }
 
-/// With NO field present, facet takes the struct's own `Default` and serde
-/// each field's type's (K's "not covered"). Ithell reads as serde does.
+/// With NO field present, facet-json takes the struct's own `Default`, and
+/// serde (and Ithell) each field's type's. Since the macro makes the struct
+/// derive its `Default` (L), the two are the same value.
 #[gtest]
-fn an_empty_object_is_where_the_two_differ() {
-    expect_that!(
-        serde_json::from_str::<Round>("{}").map_err(|e| e.to_string()),
-        ok(eq(&Round {
-            rounds: 0,
-            name: String::new(),
-        }))
-    );
-    expect_that!(
-        facet_json::from_str::<Round>("{}").map_err(|e| e.to_string()),
-        ok(eq(&Round::default()))
-    );
-}
-
-#[cet::serde]
-#[derive(Facet, Serialize, Deserialize, Debug, PartialEq, Default)]
-#[facet(default)]
-#[repr(u8)]
-enum Solid {
-    #[default]
-    Dot,
-    Square {
-        side: u32,
-        depth: u32,
-    },
-}
-
-/// facet's `default` on an enum fills none of its variants' fields (facet-json
-/// refuses a missing one), so the macro copies nothing and serde refuses it
-/// too. A field's own `default` is copied as on a struct.
-#[gtest]
-fn an_enums_default_is_not_copied_to_its_variants_fields() {
-    agree(&Solid::Square { side: 2, depth: 3 });
-    let json = r#"{"Square":{"side":2}}"#;
-    expect_that!(serde_json::from_str::<Solid>(json), err(anything()));
-    expect_that!(facet_json::from_str::<Solid>(json), err(anything()));
+fn an_empty_object_reads_the_same() {
+    both_read("{}", &Round::default());
 }
 
 #[cet::serde]

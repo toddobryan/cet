@@ -1,24 +1,39 @@
 error[E0277]: the trait bound `LatePolicy: std::default::Default` is not satisfied
-  --> tests/ui-serde/struct_default_with_a_field_without_one.rs:18:18
+  --> tests/ui-serde/struct_default_with_a_field_without_one.rs:19:18
    |
-18 |     late_policy: LatePolicy,
+19 |     late_policy: LatePolicy,
    |                  ^^^^^^^^^^ the trait `std::default::Default` is not implemented for `LatePolicy`
    |
 help: consider annotating `LatePolicy` with `#[derive(Default)]`
    |
- 9 + #[derive(Default)]
-10 | enum LatePolicy {
+10 + #[derive(Default)]
+11 | enum LatePolicy {
    |
 
 error[E0277]: the trait bound `LatePolicy: std::default::Default` is not satisfied
-  --> tests/ui-serde/struct_default_with_a_field_without_one.rs:14:17
+  --> tests/ui-serde/struct_default_with_a_field_without_one.rs:15:17
    |
-14 | #[derive(Facet, Deserialize)]
+15 | #[derive(Facet, Deserialize, Default)]
    |                 ^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `LatePolicy`
    |
    = note: this error originates in the derive macro `Deserialize` (in Nightly builds, run with -Z macro-backtrace for more info)
 help: consider annotating `LatePolicy` with `#[derive(Default)]`
    |
- 9 + #[derive(Default)]
-10 | enum LatePolicy {
+10 + #[derive(Default)]
+11 | enum LatePolicy {
+   |
+
+error[E0277]: the trait bound `LatePolicy: std::default::Default` is not satisfied
+  --> tests/ui-serde/struct_default_with_a_field_without_one.rs:19:5
+   |
+15 | #[derive(Facet, Deserialize, Default)]
+   |                              ------- in this derive macro expansion
+...
+19 |     late_policy: LatePolicy,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `LatePolicy`
+   |
+help: consider annotating `LatePolicy` with `#[derive(Default)]`
+   |
+10 + #[derive(Default)]
+11 | enum LatePolicy {
    |

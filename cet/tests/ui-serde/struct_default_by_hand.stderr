@@ -1,0 +1,5 @@
+error: `#[facet(default)]` on a struct fills each missing field with its type's `Default`, which is the struct's `Default` only when that is derived: write `#[derive(Default)]` below `#[cet::serde]`. A hand-written `Default` is never used for a missing field; for another value, give the field's type a `Default` that returns it
+ --> tests/ui-serde/struct_default_by_hand.rs:9:9
+  |
+9 | #[facet(default)]
+  |         ^^^^^^^

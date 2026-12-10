@@ -1,6 +1,7 @@
 //! `#[facet(default)]` on a struct, one of whose fields' types has no
-//! `Default` (REF_AND_REPR_DECISIONS.md, K): every field gets serde's
-//! `default`, so serde's error, at that field's type.
+//! `Default` (REF_AND_REPR_DECISIONS.md, K, L): every field gets serde's
+//! `default`, so serde's error, at that field's type, beside the derived
+//! `Default`'s.
 use facet::Facet;
 use serde::Deserialize;
 
@@ -11,20 +12,11 @@ enum LatePolicy {
 }
 
 #[cet::serde]
-#[derive(Facet, Deserialize)]
+#[derive(Facet, Deserialize, Default)]
 #[facet(default)]
 struct Settings {
     rounds: u32,
     late_policy: LatePolicy,
-}
-
-impl Default for Settings {
-    fn default() -> Self {
-        Self {
-            rounds: 1,
-            late_policy: LatePolicy::Accept,
-        }
-    }
 }
 
 fn main() {}

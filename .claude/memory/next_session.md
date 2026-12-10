@@ -1,6 +1,6 @@
 ---
 name: next-session
-description: "HANDOFF. 2026-12-10: #[cet::serde] copies `default` (decision K); before that CET_STORAGE DONE"
+description: "HANDOFF. 2026-12-10: #[cet::serde] copies `default` (K); defaults SETTLED at home (L: struct default needs derive(Default), enum default refused); before that CET_STORAGE DONE"
 metadata:
   type: project
 ---
@@ -15,14 +15,18 @@ type; `default = expr` REFUSED for now; hand-written `#[serde(default)]`
 refused (J). ENUM-level not copied: facet-json fills no variant fields
 from it. Pinned difference: `{}` -> facet-json gives the struct's whole
 Default, serde per-field. 3 new ui-serde goldens. just ci green (187).
-REVISIT AT HOME (Todd, 2026-12-10): he wants to go over all of this
-again, and to work out with Claude how to get ALL the defaults to agree.
-Not settled. Where they still differ: (1) `{}` (no field at all):
-facet-json takes the struct's whole Default, serde + Ithell go per field;
-(2) a missing Vec/Map/Set: facet-json fills it empty, serde + Ithell
-refuse; (3) an enum's `#[facet(default)]`: fills nothing anywhere (agrees,
-but may surprise); (4) serde's own container `default` (the struct's
-Default) is the meaning `#[cet::serde]` avoids by writing one per field.
+SETTLED at home (Todd, 2026-12-10; cet REF_AND_REPR_DECISIONS L):
+facet is reflection only, so facet-json is NOT the reference; the meaning
+is serde's (as cet::serde writes it) = Ithell's = each field's TYPE's
+Default. `#[cet::serde]` now REFUSES a struct-level `#[facet(default)]`
+without `#[derive(Default)]` (so the struct's Default is that same value,
+and facet-json's `{}` agrees too), and REFUSES it on an enum (fills
+nothing). Missing Vec/Map/Set stays refused (main never defaulted one
+either: serde and SurrealValue both refused). `default = expr` stays
+refused; if ever allowed, the derive rule needs rethinking.
+apcsp: AssignmentSettings derives Default + `#[facet(default)]`,
+AssignmentLatePolicy `#[default] Accept` (same values as main), 3 unit
+tests in models assignment/tests.rs.
 
 ## 2026-12-07: CET_STORAGE DONE, boxes 1-9
 

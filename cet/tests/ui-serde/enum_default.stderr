@@ -1,0 +1,5 @@
+error: `#[facet(default)]` on an enum fills in nothing, not even a missing field of a variant. For the enum's `Default`, derive it and mark a variant `#[default]`; to fill in a variant's missing field, write `#[facet(default)]` on that field
+ --> tests/ui-serde/enum_default.rs:9:9
+  |
+9 | #[facet(default)]
+  |         ^^^^^^^
