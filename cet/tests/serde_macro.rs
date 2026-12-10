@@ -20,6 +20,7 @@ use cet::{Email, Ref};
 use common::agree;
 use facet::Facet;
 use googletest::prelude::*;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 // ── tag and rename_all on an enum: apcsp's `QuestionGroup` ───────────────
@@ -352,27 +353,18 @@ fn a_variants_rename_all_renames_its_fields() {
 
 // ── what the macro leaves alone ──────────────────────────────────────────
 
-/// A `cet::` constraint is facet's and a reader's, not serde's; a serde
-/// attribute outside H's six (`default`) is the dev's own (decision J).
+/// A `cet::` constraint is facet's and a reader's, not serde's.
 #[cet::serde]
 #[derive(Facet, Serialize, Deserialize, Debug, PartialEq)]
 #[facet(rename_all = "camelCase")]
-struct Settings {
+struct PageSize {
     #[facet(cet::min = 1, cet::max = 10)]
     page_size: u8,
-    #[serde(default)]
-    dark_mode: bool,
 }
 
 #[gtest]
 fn other_keys_pass_through() {
-    agree(&Settings {
-        page_size: 5,
-        dark_mode: true,
-    });
-    // The dev's own `#[serde(default)]` still works beside the macro.
-    let read: Settings = serde_json::from_str(r#"{"pageSize":5}"#).unwrap();
-    expect_that!(read.dark_mode, eq(false));
+    agree(&PageSize { page_size: 5 });
 }
 
 /// Only `Deserialize`: the macro works with either serde derive alone.
@@ -387,6 +379,157 @@ struct ReadOnly {
 fn a_model_that_only_deserializes() {
     let read: ReadOnly = serde_json::from_str(r#"{"pageSize":5}"#).unwrap();
     expect_that!(read, eq(&ReadOnly { page_size: 5 }));
+}
+
+// ── default (K) ──────────────────────────────────────────────────────────
+
+/// Both readers fill in each missing field of `json` alike, with `expected`.
+fn both_read<T>(json: &str, expected: &T)
+where
+    T: for<'f> Facet<'f> + DeserializeOwned + PartialEq + std::fmt::Debug,
+{
+    expect_that!(
+        serde_json::from_str::<T>(json).map_err(|e| e.to_string()),
+        ok(eq(expected)),
+        "serde reading {json}"
+    );
+    expect_that!(
+        facet_json::from_str::<T>(json).map_err(|e| e.to_string()),
+        ok(eq(expected)),
+        "facet reading {json}"
+    );
+}
+
+#[cet::serde]
+#[derive(Facet, Serialize, Deserialize, Debug, PartialEq)]
+#[facet(rename_all = "camelCase")]
+struct Settings {
+    page_size: u8,
+    #[facet(default)]
+    dark_mode: bool,
+}
+
+#[gtest]
+fn a_fields_default_is_copied() {
+    agree(&Settings {
+        page_size: 5,
+        dark_mode: true,
+    });
+    both_read(
+        r#"{"pageSize":5}"#,
+        &Settings {
+            page_size: 5,
+            dark_mode: false,
+        },
+    );
+}
+
+/// Its own `Default` gives `rounds` 5; a missing `rounds` is still 0, its
+/// type's `Default`, in both readers.
+#[cet::serde]
+#[derive(Facet, Serialize, Deserialize, Debug, PartialEq)]
+#[facet(default)]
+struct Round {
+    rounds: u32,
+    name: String,
+}
+
+impl Default for Round {
+    fn default() -> Self {
+        Self {
+            rounds: 5,
+            name: "five".to_string(),
+        }
+    }
+}
+
+#[gtest]
+fn a_structs_default_is_copied_to_each_field() {
+    agree(&Round {
+        rounds: 2,
+        name: "two".to_string(),
+    });
+    both_read(
+        r#"{"name":"n"}"#,
+        &Round {
+            rounds: 0,
+            name: "n".to_string(),
+        },
+    );
+}
+
+/// With NO field present, facet takes the struct's own `Default` and serde
+/// each field's type's (K's "not covered"). Ithell reads as serde does.
+#[gtest]
+fn an_empty_object_is_where_the_two_differ() {
+    expect_that!(
+        serde_json::from_str::<Round>("{}").map_err(|e| e.to_string()),
+        ok(eq(&Round {
+            rounds: 0,
+            name: String::new(),
+        }))
+    );
+    expect_that!(
+        facet_json::from_str::<Round>("{}").map_err(|e| e.to_string()),
+        ok(eq(&Round::default()))
+    );
+}
+
+#[cet::serde]
+#[derive(Facet, Serialize, Deserialize, Debug, PartialEq, Default)]
+#[facet(default)]
+#[repr(u8)]
+enum Solid {
+    #[default]
+    Dot,
+    Square {
+        side: u32,
+        depth: u32,
+    },
+}
+
+/// facet's `default` on an enum fills none of its variants' fields (facet-json
+/// refuses a missing one), so the macro copies nothing and serde refuses it
+/// too. A field's own `default` is copied as on a struct.
+#[gtest]
+fn an_enums_default_is_not_copied_to_its_variants_fields() {
+    agree(&Solid::Square { side: 2, depth: 3 });
+    let json = r#"{"Square":{"side":2}}"#;
+    expect_that!(serde_json::from_str::<Solid>(json), err(anything()));
+    expect_that!(facet_json::from_str::<Solid>(json), err(anything()));
+}
+
+#[cet::serde]
+#[derive(Facet, Serialize, Deserialize, Debug, PartialEq)]
+#[repr(u8)]
+enum Cube {
+    Sized {
+        side: u32,
+        #[facet(default)]
+        depth: u32,
+    },
+}
+
+#[gtest]
+fn a_variants_fields_default_is_copied() {
+    agree(&Cube::Sized { side: 2, depth: 3 });
+    both_read(
+        r#"{"Sized":{"side":2}}"#,
+        &Cube::Sized { side: 2, depth: 0 },
+    );
+}
+
+/// A tuple's field gets serde's `default` too: a short array is filled in.
+#[cet::serde]
+#[derive(Facet, Serialize, Deserialize, Debug, PartialEq)]
+struct Pair(u32, #[facet(default)] u32);
+
+#[gtest]
+fn a_tuple_fields_default_is_copied() {
+    expect_that!(
+        serde_json::from_str::<Pair>("[1]").map_err(|e| e.to_string()),
+        ok(eq(&Pair(1, 0)))
+    );
 }
 
 // ── a model with cet's own types ─────────────────────────────────────────

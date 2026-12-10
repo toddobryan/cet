@@ -11,6 +11,16 @@
 //!    name facet's `rename_all` rule makes of it. The rule is the
 //!    container's for a struct's fields and an enum's variants, and a
 //!    variant's own for that variant's fields, as in facet's derive.
+//! 3. On each field, named or not, of a struct or a variant: `default`,
+//!    when the field has `#[facet(default)]` or the struct holding it does.
+//!    facet fills a missing field from the FIELD's type's `Default` either
+//!    way, which is what serde's field `default` does; on the struct,
+//!    serde's would take the struct's `Default` instead, so it is never
+//!    written there (`REF_AND_REPR_DECISIONS.md`, K). On an enum, facet's
+//!    `default` fills no variant's fields, so it is not copied. A field whose
+//!    type has no `Default` is then serde's compile error, at that field.
+//!    `#[facet(default = expr)]` is refused: serde's takes a function, not
+//!    an expression.
 //!
 //! A refusal is a compile error followed by the item exactly as written, so
 //! that the error is the only one: without the item, every use of the type
@@ -21,18 +31,22 @@ use proc_macro2::{Span, TokenStream};
 use quote::{ToTokens, quote};
 use syn::ext::IdentExt;
 use syn::punctuated::Punctuated;
+use syn::spanned::Spanned;
 use syn::{Attribute, Expr, ExprLit, Fields, Ident, Item, Lit, LitStr, Meta, Path, Token};
 
 const NO_ARGUMENTS: &str =
     "`#[cet::serde]` takes no arguments; write the representation in `#[facet(…)]`";
 const NOT_A_MODEL: &str = "`#[cet::serde]` goes on a struct or an enum";
+const DEFAULT_EXPR: &str = "`#[cet::serde]` copies `#[facet(default)]` to serde, but not \
+     `default = …`: serde's takes a function, not an expression. Give the field's type a \
+     `Default` that returns this value and write `#[facet(default)]`";
 const NO_SERDE_DERIVE: &str = "`#[cet::serde]` must be written above the `#[derive(…)]` that \
      names `Serialize` or `Deserialize`; it sees no such derive below it";
 
 /// The serde keys this macro writes at each level, so a dev may not.
-const CONTAINER_KEYS: &[&str] = &["tag", "content", "untagged", "rename_all"];
+const CONTAINER_KEYS: &[&str] = &["tag", "content", "untagged", "rename_all", "default"];
 const VARIANT_KEYS: &[&str] = &["rename", "rename_all"];
-const FIELD_KEYS: &[&str] = &["rename"];
+const FIELD_KEYS: &[&str] = &["rename", "default"];
 
 pub(crate) fn do_serde(args: TokenStream, item: TokenStream) -> TokenStream {
     match expand(args, item.clone()) {
@@ -55,7 +69,7 @@ fn expand(args: TokenStream, item: TokenStream) -> syn::Result<TokenStream> {
         Item::Struct(model) => {
             let keys = container(&mut model.attrs, &mut errors)?;
             let rule = keys.rule();
-            rename_fields(&mut model.fields, rule, &mut errors);
+            field_attrs(&mut model.fields, rule, keys.default, &mut errors);
         }
         Item::Enum(model) => {
             let keys = container(&mut model.attrs, &mut errors)?;
@@ -69,7 +83,7 @@ fn expand(args: TokenStream, item: TokenStream) -> syn::Result<TokenStream> {
                         .push(syn::parse_quote!(#[serde(rename = #name)]));
                 }
                 let rule = keys.rule();
-                rename_fields(&mut variant.fields, rule, &mut errors);
+                field_attrs(&mut variant.fields, rule, false, &mut errors);
             }
         }
         other => return Err(syn::Error::new_spanned(other, NOT_A_MODEL)),
@@ -128,16 +142,32 @@ fn derives_serde(attr: &Attribute) -> bool {
             })
 }
 
-/// Gives each named field its serde `rename`. A tuple's fields have no
-/// name to write.
-fn rename_fields(fields: &mut Fields, rule: Option<RenameRule>, errors: &mut Errors) {
+/// Gives each field its serde `default`, when it or its container
+/// (`all_default`) has facet's, and each named field its serde `rename`. A
+/// tuple's fields have no name to write.
+fn field_attrs(
+    fields: &mut Fields,
+    rule: Option<RenameRule>,
+    all_default: bool,
+    errors: &mut Errors,
+) {
     for field in fields.iter_mut() {
         refuse_serde_keys(&field.attrs, FIELD_KEYS, errors);
+        let keys = FacetKeys::of(&field.attrs, errors);
+        if let Some(key) = &keys.default_expr {
+            errors.push(syn::Error::new_spanned(key, DEFAULT_EXPR));
+        } else if keys.default || all_default {
+            // At the field's type, where serde's "`Default` is not
+            // implemented" belongs.
+            let span = field.ty.span();
+            field
+                .attrs
+                .push(syn::parse_quote_spanned!(span=> #[serde(default)]));
+        }
         let Some(ident) = &field.ident else {
             continue;
         };
-        let own = FacetKeys::of(&field.attrs, errors).rename;
-        if let Some(name) = renamed(ident, own, rule) {
+        if let Some(name) = renamed(ident, keys.rename, rule) {
             field
                 .attrs
                 .push(syn::parse_quote!(#[serde(rename = #name)]));
@@ -196,6 +226,10 @@ struct FacetKeys {
     untagged: bool,
     rename_all: Option<LitStr>,
     rename: Option<LitStr>,
+    /// `default`, with no value.
+    default: bool,
+    /// The key of a `default = expr`, which is refused.
+    default_expr: Option<Path>,
 }
 
 impl FacetKeys {
@@ -206,6 +240,13 @@ impl FacetKeys {
             let path = meta.path();
             if path.is_ident("untagged") {
                 keys.untagged = true;
+                continue;
+            }
+            if path.is_ident("default") {
+                match &meta {
+                    Meta::Path(_) => keys.default = true,
+                    _ => keys.default_expr = Some(path.clone()),
+                }
                 continue;
             }
             let slot = if path.is_ident("tag") {

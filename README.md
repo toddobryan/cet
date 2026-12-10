@@ -120,9 +120,11 @@ enum QuestionGroup {
 }
 ```
 
-It copies `tag`, `content`, `untagged` and `rename`, and turns
-`rename_all` into a `rename` for each name, made by facet's rule, since
-facet and serde split acronyms differently. It goes above the derive. The
+It copies `tag`, `content`, `untagged`, `rename` and a field's `default`,
+turns `rename_all` into a `rename` for each name, made by facet's rule,
+since facet and serde split acronyms differently, and turns a struct's
+`default` into one on each field, since serde's would take the struct's
+`Default` and facet's takes each field's type's. It goes above the derive. The
 same keys written in `#[serde(…)]` as well are a compile error. The
 design is [`REF_AND_REPR_DECISIONS.md`](REF_AND_REPR_DECISIONS.md).
 

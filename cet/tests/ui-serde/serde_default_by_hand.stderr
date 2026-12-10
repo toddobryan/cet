@@ -1,0 +1,5 @@
+error: `#[cet::serde]` writes serde's `default` from `#[facet(default)]`; remove it from `#[serde(…)]` and write it only in `#[facet(…)]`
+ --> tests/ui-serde/serde_default_by_hand.rs:9:13
+  |
+9 |     #[serde(default)]
+  |             ^^^^^^^

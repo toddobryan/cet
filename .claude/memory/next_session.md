@@ -1,11 +1,30 @@
 ---
 name: next-session
-description: "HANDOFF. 2026-12-07: CET_STORAGE DONE (boxes 1-9), cet/ithell/formoxus committed and pushed; nothing open in cet"
+description: "HANDOFF. 2026-12-10: #[cet::serde] copies `default` (decision K); before that CET_STORAGE DONE"
 metadata:
   type: project
 ---
 
-## ▶ 2026-12-07 (latest): CET_STORAGE DONE, boxes 1-9
+## ▶ 2026-12-10: `#[cet::serde]` copies `default` (REF_AND_REPR_DECISIONS K)
+
+Todd asked for it alongside Ithell reading `#[facet(default)]`. Todd
+chose: STRUCT-level `#[facet(default)]` -> `#[serde(default)]` on EVERY
+field (serde's container default would take the struct's Default; facet's
+takes each field's type's), field w/o Default = serde compile error at its
+type; `default = expr` REFUSED for now; hand-written `#[serde(default)]`
+refused (J). ENUM-level not copied: facet-json fills no variant fields
+from it. Pinned difference: `{}` -> facet-json gives the struct's whole
+Default, serde per-field. 3 new ui-serde goldens. just ci green (187).
+REVISIT AT HOME (Todd, 2026-12-10): he wants to go over all of this
+again, and to work out with Claude how to get ALL the defaults to agree.
+Not settled. Where they still differ: (1) `{}` (no field at all):
+facet-json takes the struct's whole Default, serde + Ithell go per field;
+(2) a missing Vec/Map/Set: facet-json fills it empty, serde + Ithell
+refuse; (3) an enum's `#[facet(default)]`: fills nothing anywhere (agrees,
+but may surprise); (4) serde's own container `default` (the struct's
+Default) is the meaning `#[cet::serde]` avoids by writing one per field.
+
+## 2026-12-07: CET_STORAGE DONE, boxes 1-9
 
 Todd: "Commit and push and then do boxes 6 - 9." cet boxes 3-5 pushed
 (e731963 last code commit). Box 6: formoxus MODEL_CONSTRAINTS_PLAN note +

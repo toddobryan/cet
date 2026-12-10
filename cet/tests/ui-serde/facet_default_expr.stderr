@@ -1,0 +1,5 @@
+error: `#[cet::serde]` copies `#[facet(default)]` to serde, but not `default = …`: serde's takes a function, not an expression. Give the field's type a `Default` that returns this value and write `#[facet(default)]`
+ --> tests/ui-serde/facet_default_expr.rs:9:13
+  |
+9 |     #[facet(default = 3)]
+  |             ^^^^^^^

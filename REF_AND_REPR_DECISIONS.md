@@ -275,6 +275,43 @@ macro is a second statement of the fact the macro exists to state once.
 Recommended: a compile error at that attribute, saying the facet one is
 copied. Other serde attributes (`default`, `skip_serializing_if`, …) are
 left alone, since facet's equivalents are not copied either (H).
+`default` is now copied, and so refused by hand like the others (K).
+
+**K. `default` is copied too. DECIDED (Todd, 2026-12-10), reopening H and
+J for this one key.** Ithell reads a missing field with a facet `default`
+(ithell `read.rs`, `has_default`), so a model whose settings gain a field
+still reads rows and JSON written before it, and serde must fill the same
+fields with the same values. The two attributes agree on a field and not
+on a container:
+
+1. **`#[facet(default)]` on a field** and serde's both take the field's
+   type's `Default`. Copied as it is.
+2. **`#[facet(default)]` on a struct** takes, for each missing
+   field, the FIELD's type's `Default`, and leaves a field whose type has
+   none required. serde's on a struct takes the field's value in the
+   STRUCT's `Default`. apcsp's `AssignmentSettings` shows the difference:
+   its `Default` gives `late_policy` `Accept`, and `AssignmentLatePolicy`
+   has no `Default` of its own. DECIDED: copied as `#[serde(default)]` on
+   every field of the struct, so serde too takes each field's type's
+   `Default`. A field whose type has none is
+   serde's compile error at the field's type, and no field can opt out;
+   the other two options were refusing it (one `#[facet(default)]` per
+   field instead) and copying it onto the container (the two then
+   disagree).
+3. **`#[facet(default = expr)]`** takes an expression, serde's a function's
+   path. DECIDED: refused, at the key, saying to give the field's type a
+   `Default`, until a model needs it; generating a function for serde was
+   the other option.
+4. **`#[serde(default)]` by hand** is refused on a container or a field,
+   as J refuses the other copied keys.
+
+**On an enum,** facet's `default` says only that the enum has a
+`Default`: facet-json fills in none of its variants' fields from it (found
+writing the tests). So it is not copied, and Ithell's read ignores it too.
+
+Not covered: facet fills in a whole struct from its `Default` when NO
+field is present, where serde (and Ithell) fill each field. Pinned in
+`tests/serde_macro.rs`.
 
 ## B's conflict, resolved
 

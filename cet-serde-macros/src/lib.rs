@@ -16,8 +16,12 @@
 //!    rule, so serde writes the name facet writes.
 //! 3. A variant's or field's own `#[facet(rename = "…")]` is copied as it
 //!    is, and wins over `rename_all`.
+//! 4. `default` on a field is copied as it is; on a struct, it is copied
+//!    onto each of its fields instead, because serde's container `default`
+//!    takes a missing field from the struct's `Default` and facet's from
+//!    the field's type's.
 //!
-//! See `REF_AND_REPR_DECISIONS.md`, decisions F to J, and box 8 of
+//! See `REF_AND_REPR_DECISIONS.md`, decisions F to K, and box 8 of
 //! `REF_AND_REPR_PLAN.md`.
 
 mod serde_impl;
@@ -55,11 +59,18 @@ use proc_macro::TokenStream;
 ///   split some names differently (`HTTPServer` is `http_server` to facet
 ///   and `h_t_t_p_server` to serde), and serde must write facet's. A
 ///   variant's or field's own `rename` wins over it.
+/// - `default` on a field, copied as it is, and on a struct, copied onto
+///   each of its fields, so serde fills a missing field with its type's
+///   `Default`, as facet does (serde's own `default` on the struct would
+///   take the struct's `Default` instead). A field whose type has no
+///   `Default` is then a compile error. On an enum it is not copied: facet
+///   fills in no variant's fields from it. `default = expr` is a compile
+///   error, since serde's takes a function, not an expression.
 ///
 /// It takes no arguments. Everything else on the item stays as written,
 /// `#[facet(…)]` included, and so do the dev's own `#[serde(…)]` keys,
-/// except the ones it writes: a `tag`, `content`, `untagged`, `rename_all`
-/// or `rename` written in `#[serde(…)]` too is a compile error, since the
+/// except the ones it writes: a `tag`, `content`, `untagged`, `rename_all`,
+/// `rename` or `default` written in `#[serde(…)]` too is a compile error, since the
 /// representation is said once, in facet's attribute. Written below the
 /// derive, or on a type with no serde derive, it is an error as well,
 /// rather than doing nothing without a word.
