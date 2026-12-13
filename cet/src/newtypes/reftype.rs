@@ -70,22 +70,25 @@ use facet::Facet;
 ///
 /// # With the `serde` feature
 ///
-/// It is written as an object with the name of `T` and the key:
+/// It is written as its key alone, a plain string, the same text as its
+/// `Display`:
 ///
 /// ```json
-/// { "type": "apcsp::models::Question", "key": "q1" }
+/// "q1"
 /// ```
 ///
-/// and read back only from that object, with the same `"type"`: a `Ref` to
-/// another type, a bare key, a missing or an extra field are all refused.
+/// and read back from any string, which becomes the key, the empty one
+/// included. Anything else, an object or a number say, is refused. Reading
+/// needs `T: Facet`, like every other way to make a `Ref`.
 ///
-/// The name is [`std::any::type_name`], the type's full path as the
-/// compiler that built the app spells it. That name changes when the model
-/// is renamed or moved, or the app is built with another version of Rust,
-/// so **a `Ref`'s serde form is only safe within one build of an app**, for
-/// instance between a browser and a server built together. Never keep it:
-/// to store a reference, turn it into something stable, a primary key for a
-/// database, or whatever recreates the `T` in an app with no storage.
+/// Nothing in the text says what `T` is, so a `Ref<Tag>` written by one
+/// side reads as a `Ref<Question>` on the other. Within one app the
+/// compiler keeps the two apart, since both ends are built from the same
+/// types. Because the text is the same as `Display`, a `Ref` works where a
+/// value is written with `Display` and read with serde, as a Dioxus server
+/// function's path parameter is. And because it holds no Rust names, a
+/// `Ref` kept as JSON, in a stored session say, still reads after the app
+/// is rebuilt.
 #[derive(Facet)]
 pub struct Ref<T> {
     key: String,
@@ -188,22 +191,17 @@ impl<T> Ord for Ref<T> {
 
 #[cfg(feature = "serde")]
 mod serde_impls {
-    use super::{Facet, PhantomData, Ref};
-    use std::any::type_name;
-    use std::fmt::Formatter;
+    use super::{Facet, Ref};
 
-    use serde::de::{self, Deserialize, Deserializer, MapAccess, Visitor};
-    use serde::ser::{Serialize, SerializeStruct, Serializer};
+    use serde::de::{Deserialize, Deserializer};
+    use serde::ser::{Serialize, Serializer};
 
     impl<T> Serialize for Ref<T> {
         fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
         where
             S: Serializer,
         {
-            let mut state = serializer.serialize_struct("Ref", 2)?;
-            state.serialize_field("type", type_name::<T>())?;
-            state.serialize_field("key", &self.key)?;
-            state.end()
+            serializer.serialize_str(&self.key)
         }
     }
 
@@ -212,57 +210,7 @@ mod serde_impls {
         where
             D: Deserializer<'de>,
         {
-            struct RefVisitor<T> {
-                _data: PhantomData<fn() -> T>,
-            }
-
-            impl<'de, T: for<'f> Facet<'f>> Visitor<'de> for RefVisitor<T> {
-                type Value = Ref<T>;
-
-                fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
-                    formatter.write_str(r#"a `cet::Ref`, an object with "type" and "key""#)
-                }
-
-                fn visit_map<V>(self, mut map: V) -> Result<Ref<T>, V::Error>
-                where
-                    V: MapAccess<'de>,
-                {
-                    let mut ty: Option<String> = None;
-                    let mut key: Option<String> = None;
-                    while let Some(k) = map.next_key::<String>()? {
-                        match k.as_str() {
-                            "type" => match ty {
-                                Some(_) => return Err(de::Error::duplicate_field("type")),
-                                None => {
-                                    ty = Some(map.next_value()?);
-                                }
-                            },
-                            "key" => match key {
-                                Some(_) => return Err(de::Error::duplicate_field("key")),
-                                None => {
-                                    key = Some(map.next_value()?);
-                                }
-                            },
-                            other => return Err(de::Error::unknown_field(other, FIELDS)),
-                        }
-                    }
-                    let ty = ty.ok_or_else(|| de::Error::missing_field("type"))?;
-                    let key = key.ok_or_else(|| de::Error::missing_field("key"))?;
-                    if ty != type_name::<T>() {
-                        return Err(de::Error::custom(format!(
-                            "expected a `Ref<{}>`, found a `Ref<{}>` with key {:?}; a `Ref` is \
-                            read back only by the same build of the app that wrote it",
-                            type_name::<T>(),
-                            ty,
-                            key
-                        )));
-                    }
-                    Ok(Ref::new(key))
-                }
-            }
-
-            const FIELDS: &[&str] = &["type", "key"];
-            deserializer.deserialize_struct("Ref", FIELDS, RefVisitor { _data: PhantomData })
+            Ok(Ref::<T>::new(String::deserialize(deserializer)?))
         }
     }
 }

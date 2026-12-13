@@ -96,12 +96,12 @@ A storage layer reads them back with
 
 With the `serde` feature (off by default), `Email` and `Ref` are
 `Serialize` and `Deserialize`, and `Password` is `Deserialize` only, so it
-can be read from a form but never written. A `Ref` is written as
-`{"type": …, "key": …}`, with its type's full Rust path, and refused if
-read back as another type; that path changes when a model moves or the
-toolchain does, so a `Ref`'s serde form is only for one build of an app,
-between a browser and a server built together. To keep a reference, store
-its key.
+can be read from a form but never written. A `Ref` is written as its key
+alone, a plain string, the same text as its `Display`. So it still reads
+after the app is rebuilt, and it works where a value is written with
+`Display` and read with serde, as a Dioxus server function's path
+parameter is. Nothing in the text says what the `Ref` points at: the types
+on each side of the wire do that.
 
 The feature also brings `#[cet::serde]`, so a model says how it is
 represented once, in facet's attribute, and serde writes the same form:

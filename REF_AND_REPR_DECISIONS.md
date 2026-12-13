@@ -170,6 +170,8 @@ Box 5's scope, agreed with Todd 2026-12-05:
    name and which form are open: W and X below. Reading one needs
    `T: Facet`, like every way to make one; writing one does not. The
    name is `std::any::type_name::<T>()` (W) and the form an object (X).
+   **Reversed by M (2026-12-13):** the form is the key alone, and nothing
+   is checked.
 3. `Email` is written as its address; reading an invalid one fails with
    `EmailError`'s message.
 4. `Password` is `Deserialize` only; writing one does not compile (a
@@ -184,7 +186,7 @@ Box 5's scope, agreed with Todd 2026-12-05:
    only with the feature on (U).
 
 **W. Which name `Ref<T>`'s serde form carries. DECIDED (Todd,
-2026-12-05): `std::any::type_name::<T>()`,** since renaming a model is as
+2026-12-05), REVERSED by M (2026-12-13): `std::any::type_name::<T>()`,** since renaming a model is as
 likely as moving it or changing the toolchain. So the docs say plainly that
 a `Ref<T>`'s serde form is only safe to write and read back within a single
 run of an application: to keep a reference, convert it to something stable,
@@ -199,7 +201,8 @@ wire; anything kept as JSON across a rebuild might not. The alternative is
 `T::SHAPE.type_identifier` (`Question`), which is the dev's own name and
 stable across compilers, but two types of one name in two modules share it.
 
-**X. The form. DECIDED (Todd, 2026-12-05): an object,** `{"type": …,
+**X. The form. DECIDED (Todd, 2026-12-05), REVERSED by M (2026-12-13):
+an object,** `{"type": …,
 "key": …}`: "Let's not send things that aren't RecordIds, but look like
 RecordIds." The options were: An object, `{"type": "Question", "key": "abc123"}`;
 or one string, `"Question:abc123"`, which looks like a SurrealDB record id
@@ -340,6 +343,44 @@ covered"), the rules below make it agree anyway.
    derived `Default` would then disagree with the read. The second is
    never wanted for reading, since the default would ignore the stored
    fields it was worked out from.
+
+**M. `Ref<T>`'s serde form is its key alone. DECIDED (Todd, 2026-12-13),
+reversing box 5's item 2, W and X.** A `Ref` is written as a plain string,
+its key, the same text as its `Display`, and is read back from any string.
+Reading still needs `T: Facet`. Why:
+
+1. **Dioxus server functions.** Dioxus writes a server function's path
+   parameter with `Display` and reads it with serde (axum's `Path`), so a
+   type whose two forms differ cannot be one: the call fails at request
+   time, with HTTP 500 "Unsupported type" in the repro. apcsp met this with
+   `questions_for_course(course_id: Ref<Course>)`. Reported upstream as
+   DioxusLabs/dioxus#6243, with a repro at
+   github.com/toddobryan/dioxus-path-params-repro. Page routes were never
+   affected: Dioxus's router uses `Display` and `FromStr` both ways.
+2. **Kept across builds.** W made the form safe only within one build, but
+   apcsp keeps models holding `Ref`s (the session's `User` and `Role`) in
+   tower-sessions, stored in SurrealDB across rebuilds. Moving or renaming
+   a model, or a new toolchain, would have made every stored session
+   unreadable.
+3. **What item 2's check bought.** Both ends of the wire are built from one
+   set of types, so the compiler already keeps a `Ref<X>` from being read
+   where a `Ref<Y>` is expected. The check never stopped a hand-made
+   request either, whose author can write any type name.
+
+Considered: `type_identifier:key` (`"Question:q1"`). It is stable across
+module moves and toolchains, but it still differs from `Display`, so it
+fails 1 unless `Display` carries the type too, which would put
+`Course:APCSP` in every page URL. It is also X's look-alike of a SurrealDB
+record id. If Dioxus's fix lands with the client writing path parameters
+with serde, it would work as a path parameter, and switching to it would
+change `serde_impls` alone.
+
+What is given up: a `Ref<Tag>`'s JSON reads as a `Ref<Question>` with the
+same key (`a_ref_to_another_type_reads_as_this_one` pins it), and in JSON
+a `Ref` looks like a `String`, which matters only to an `untagged` enum
+holding both. JSON in the old object form is refused
+(`the_old_object_form_is_refused`), so a session stored before M fails to
+load once.
 
 ## B's conflict, resolved
 

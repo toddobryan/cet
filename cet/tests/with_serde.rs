@@ -1,5 +1,5 @@
 //! cet's `serde` feature: `Ref`, `Email` and `Password` in a model that
-//! crosses the wire with serde (`REF_AND_REPR_DECISIONS.md`, E, W and X).
+//! crosses the wire with serde (`REF_AND_REPR_DECISIONS.md`, E and M).
 //!
 //! JSON stands in for any serde format. Error text is matched with
 //! `starts_with` or `contains`, since `serde_json` appends where in the input
@@ -10,8 +10,6 @@
 // invariant serde could break: facet's code reads the fields, it does not
 // assume anything about their values.
 #![allow(clippy::unsafe_derive_deserialize)]
-
-use std::any::type_name;
 
 use cet::{Email, EmailError, Password, Ref};
 use facet::Facet;
@@ -49,143 +47,92 @@ struct SignUp {
     password: Password,
 }
 
-// ── Ref: written as its type and its key ─────────────────────────────────
+// ── Ref: written as its key alone ────────────────────────────────────────
 
 #[gtest]
-fn a_ref_is_written_as_its_type_and_key() {
-    // The type is `std::any::type_name`, the full path (W): only safe to read
-    // back in the same build of the app that wrote it.
+fn a_ref_is_written_as_its_key() {
+    // The key alone, with no type (M): the same text as `Display`.
     let value = serde_json::to_value(Ref::<Question>::new("abc123")).unwrap();
-    expect_that!(
-        value,
-        eq(&json!({ "type": type_name::<Question>(), "key": "abc123" }))
-    );
+    expect_that!(value, eq(&json!("abc123")));
 }
 
 #[gtest]
-fn a_ref_is_a_struct_of_two_fields_to_serde() {
-    // What JSON shows as an object is a struct named `Ref` to serde, so a
-    // format that writes structs by position (bincode) keeps both fields.
-    let tokens = [
-        Token::Struct {
-            name: "Ref",
-            len: 2,
-        },
-        Token::Str("type"),
-        Token::Str(type_name::<Question>()),
-        Token::Str("key"),
-        Token::Str("abc123"),
-        Token::StructEnd,
-    ];
+fn a_ref_is_a_plain_string_to_serde() {
+    // Not a struct or a newtype around a string, so a format that marks
+    // either (bincode, RON) writes it as a string too.
     let r = Ref::<Question>::new("abc123");
-    assert_ser_tokens(&r, &tokens);
-    assert_de_tokens(&r, &tokens);
+    assert_ser_tokens(&r, &[Token::Str("abc123")]);
+    assert_de_tokens(&r, &[Token::Str("abc123")]);
+    assert_de_tokens(&r, &[Token::String("abc123")]);
 }
 
 #[gtest]
-fn a_ref_without_a_key_is_written_with_the_empty_key() {
+fn a_ref_without_a_key_is_written_as_the_empty_string() {
     let value = serde_json::to_value(Ref::<Question>::default()).unwrap();
-    expect_that!(
-        value,
-        eq(&json!({ "type": type_name::<Question>(), "key": "" }))
-    );
+    expect_that!(value, eq(&json!("")));
+}
+
+#[gtest]
+fn a_refs_serde_form_is_its_display_form() {
+    // The reason for M: Dioxus writes a server function's path parameter
+    // with `Display` and reads it back with serde, so the two must agree.
+    for key in ["abc123", "", "question:abc123", "AP Classroom/Data"] {
+        let r = Ref::<Question>::new(key);
+        expect_that!(
+            serde_json::to_value(&r).unwrap(),
+            eq(&json!(r.to_string())),
+            "{key:?}"
+        );
+    }
 }
 
 #[gtest]
 fn a_ref_reads_back() {
-    for key in ["abc123", "", "question:abc123", "ünïcødé"] {
+    for key in [
+        "abc123",
+        "",
+        "question:abc123",
+        "AP Classroom/Data",
+        "ünïcødé",
+    ] {
         let text = serde_json::to_string(&Ref::<Question>::new(key)).unwrap();
         let back: Ref<Question> = serde_json::from_str(&text).unwrap();
-        expect_that!(back, eq(&Ref::new(key)));
+        expect_that!(back, eq(&Ref::new(key)), "{key:?}");
     }
 }
 
 #[gtest]
-fn a_ref_reads_regardless_of_field_order() {
-    let value = json!({ "key": "abc123", "type": type_name::<Question>() });
-    let back: Ref<Question> = serde_json::from_value(value).unwrap();
-    expect_that!(back.key(), eq("abc123"));
+fn a_key_that_looks_like_a_record_id_is_only_a_key() {
+    // Nothing before a `:` is taken for a table or a type.
+    let back: Ref<Question> = serde_json::from_str(r#""question:abc123""#).unwrap();
+    expect_that!(back.key(), eq("question:abc123"));
 }
 
-// ── Ref: refused when it is not what was expected ────────────────────────
-
 #[gtest]
-fn a_ref_to_another_type_is_refused() {
-    // The point of writing the type (Todd, 2026-12-05): a browser and a
-    // server built from different versions of a model must not swap one
-    // reference for another without a word.
+fn a_ref_to_another_type_reads_as_this_one() {
+    // What M gives up: nothing in the text says which type it was written
+    // for, so a `Ref<Tag>` reads back as a `Ref<Question>` with the same key.
+    // Within one build the compiler keeps the two apart.
     let text = serde_json::to_string(&Ref::<Tag>::new("abc123")).unwrap();
-    let read = serde_json::from_str::<Ref<Question>>(&text);
-    expect_that!(
-        read,
-        err(displays_as(starts_with(format!(
-            r#"expected a `Ref<{}>`, found a `Ref<{}>` with key "abc123"; a `Ref` is read back only by the same build of the app that wrote it"#,
-            type_name::<Question>(),
-            type_name::<Tag>(),
-        ))))
-    );
+    let back: Ref<Question> = serde_json::from_str(&text).unwrap();
+    expect_that!(back, eq(&Ref::new("abc123")));
 }
 
-#[gtest]
-fn a_ref_without_its_type_is_refused() {
-    let read = serde_json::from_value::<Ref<Question>>(json!({ "key": "abc123" }));
-    expect_that!(read, err(displays_as(starts_with("missing field `type`"))));
-}
+// ── Ref: refused when it is not a string ─────────────────────────────────
 
 #[gtest]
-fn a_ref_without_its_key_is_refused() {
-    let read = serde_json::from_value::<Ref<Question>>(json!({ "type": type_name::<Question>() }));
-    expect_that!(read, err(displays_as(starts_with("missing field `key`"))));
-}
-
-#[gtest]
-fn a_ref_with_another_field_is_refused() {
-    // Nothing but the two fields: an extra one means the sender is not what
-    // this reader thinks it is.
+fn the_old_object_form_is_refused() {
+    // What a `Ref` was written as before M, by an older build.
     let read = serde_json::from_value::<Ref<Question>>(json!({
-        "type": type_name::<Question>(),
+        "type": "with_serde::Question",
         "key": "abc123",
-        "table": "question",
     }));
-    expect_that!(read, err(displays_as(starts_with("unknown field `table`"))));
-}
-
-#[gtest]
-fn a_ref_with_a_field_twice_is_refused() {
-    // JSON text, since a `json!` object cannot hold one key twice.
-    let other = type_name::<Tag>();
-    let ours = type_name::<Question>();
-    for text in [
-        format!(r#"{{"type":"{other}","type":"{ours}","key":"a"}}"#),
-        format!(r#"{{"type":"{ours}","key":"a","key":"b"}}"#),
-    ] {
-        let read = serde_json::from_str::<Ref<Question>>(&text);
-        expect_that!(
-            read,
-            err(displays_as(starts_with("duplicate field `"))),
-            "{text}"
-        );
-    }
-}
-
-#[gtest]
-fn a_bare_key_is_refused() {
-    // Not the `Display` form, and not a record id's `table:key` either (X).
-    for text in [r#""abc123""#, r#""question:abc123""#] {
-        let read = serde_json::from_str::<Ref<Question>>(text);
-        expect_that!(
-            read,
-            err(displays_as(contains_substring(
-                r#"expected a `cet::Ref`, an object with "type" and "key""#
-            ))),
-            "{text}"
-        );
-    }
+    expect_that!(read, err(anything()));
 }
 
 #[gtest]
 fn a_ref_of_another_json_type_is_refused() {
-    for text in ["12", "null", "[]"] {
+    for text in ["12", "true", "null", "[]", r#"["abc123"]"#] {
         let read = serde_json::from_str::<Ref<Question>>(text);
         expect_that!(read, err(anything()), "{text}");
     }
@@ -292,7 +239,7 @@ fn a_new_model_round_trips_without_an_id() {
 #[gtest]
 fn a_model_with_a_password_is_read() {
     let sign_up: SignUp = serde_json::from_value(json!({
-        "id": { "type": type_name::<SignUp>(), "key": "" },
+        "id": "",
         "email": "ada@example.org",
         "password": "correct horse",
     }))
@@ -305,7 +252,7 @@ fn a_model_with_a_password_is_read() {
 #[gtest]
 fn a_model_with_an_invalid_email_is_refused() {
     let read = serde_json::from_value::<SignUp>(json!({
-        "id": { "type": type_name::<SignUp>(), "key": "" },
+        "id": "",
         "email": "nope",
         "password": "correct horse",
     }));
@@ -313,19 +260,31 @@ fn a_model_with_an_invalid_email_is_refused() {
 }
 
 #[gtest]
-fn a_model_with_a_ref_to_the_wrong_type_is_refused() {
+fn a_model_is_written_with_bare_keys() {
+    let profile = Profile {
+        id: Ref::new("p1"),
+        email: Email::new("ada@example.org").unwrap(),
+        manager: Some(Ref::new("p0")),
+        friends: vec![Ref::new("p2"), Ref::new("p3")],
+    };
+    expect_that!(
+        serde_json::to_value(&profile).unwrap(),
+        eq(&json!({
+            "id": "p1",
+            "email": "ada@example.org",
+            "manager": "p0",
+            "friends": ["p2", "p3"],
+        }))
+    );
+}
+
+#[gtest]
+fn a_model_holding_the_old_object_form_is_refused() {
     let read = serde_json::from_value::<Profile>(json!({
-        "id": { "type": type_name::<Profile>(), "key": "p1" },
+        "id": { "type": "with_serde::Profile", "key": "p1" },
         "email": "ada@example.org",
-        "manager": { "type": type_name::<Question>(), "key": "q1" },
+        "manager": null,
         "friends": [],
     }));
-    expect_that!(
-        read,
-        err(displays_as(starts_with(format!(
-            "expected a `Ref<{}>`, found a `Ref<{}>`",
-            type_name::<Profile>(),
-            type_name::<Question>(),
-        ))))
-    );
+    expect_that!(read, err(anything()));
 }

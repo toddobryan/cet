@@ -1,9 +1,22 @@
 ---
 name: next-session
-description: "HANDOFF. 2026-12-10: #[cet::serde] copies `default` (K); defaults SETTLED at home (L: struct default needs derive(Default), enum default refused); before that CET_STORAGE DONE"
+description: "HANDOFF. 2026-12-13: Ref serde is the BARE KEY (REF_AND_REPR M, reverses W/X), uncommitted, just ci green. 2026-12-10: #[cet::serde] copies `default` (K); defaults SETTLED at home (L: struct default needs derive(Default), enum default refused); before that CET_STORAGE DONE"
 metadata:
   type: project
 ---
+
+## ▶ 2026-12-13: `Ref`'s serde form is the bare key (REF_AND_REPR_DECISIONS M)
+
+Reverses box 5 item 2, W and X. Cause: Dioxus writes a server fn PATH param
+with Display and reads it with serde (DioxusLabs/dioxus#6243, filed by Todd
+with repro github.com/toddobryan/dioxus-path-params-repro), so apcsp's
+`Ref<Course>` path param got HTTP 500; also W's type_name form broke
+sessions stored across builds. Todd rejected `type_identifier:key` (still
+!= Display; X's RecordId look-alike). Claude wrote the tests first
+(with_serde.rs Ref sections, serde_macro.rs ~518); Todd wrote the impl
+(serialize_str / String::deserialize, `T: Facet` kept on Deserialize);
+Claude wrote rustdoc, lib.rs, README, decision M. `just ci` green (184),
+ui-serde golden unchanged. UNCOMMITTED as of writing.
 
 ## ▶ 2026-12-10: `#[cet::serde]` copies `default` (REF_AND_REPR_DECISIONS K)
 

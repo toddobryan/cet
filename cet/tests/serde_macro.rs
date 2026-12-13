@@ -515,7 +515,7 @@ fn a_model_with_a_ref_and_an_email() {
     expect_that!(
         json,
         eq(&serde_json::json!({
-            "id": { "type": std::any::type_name::<Question>(), "key": "q1" },
+            "id": "q1",
             "authorEmail": "ada@example.org",
             "group": { "type": "big_idea", "idea": 2 },
         }))
