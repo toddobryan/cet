@@ -1,6 +1,6 @@
 ---
 name: next-session
-description: "HANDOFF. 2026-12-13: Ref serde is the BARE KEY (REF_AND_REPR M, reverses W/X), uncommitted, just ci green. 2026-12-10: #[cet::serde] copies `default` (K); defaults SETTLED at home (L: struct default needs derive(Default), enum default refused); before that CET_STORAGE DONE"
+description: "HANDOFF. 2026-12-13: Ref serde is the BARE KEY (REF_AND_REPR M, reverses W/X), pushed 9038f60. 2026-12-10: #[cet::serde] copies `default` (K); defaults SETTLED at home (L: struct default needs derive(Default), enum default refused); before that CET_STORAGE DONE"
 metadata:
   type: project
 ---
@@ -16,7 +16,7 @@ sessions stored across builds. Todd rejected `type_identifier:key` (still
 (with_serde.rs Ref sections, serde_macro.rs ~518); Todd wrote the impl
 (serialize_str / String::deserialize, `T: Facet` kept on Deserialize);
 Claude wrote rustdoc, lib.rs, README, decision M. `just ci` green (184),
-ui-serde golden unchanged. UNCOMMITTED as of writing.
+ui-serde golden unchanged. Committed + pushed as 9038f60.
 
 ## ▶ 2026-12-10: `#[cet::serde]` copies `default` (REF_AND_REPR_DECISIONS K)
 
