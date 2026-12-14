@@ -16,7 +16,9 @@ use facet::Facet;
 use googletest::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use serde_test::{Token, assert_de_tokens, assert_de_tokens_error, assert_ser_tokens};
+use serde_test::{
+    Token, assert_de_tokens, assert_de_tokens_error, assert_ser_tokens, assert_tokens,
+};
 
 #[derive(Facet)]
 struct Question {
@@ -38,9 +40,8 @@ struct Profile {
     friends: Vec<Ref<Profile>>,
 }
 
-/// A model that is only ever read: it holds a `Password`, which cannot be
-/// written.
-#[derive(Facet, Debug, Deserialize)]
+/// A model holding a `Password`, written and read back like any other.
+#[derive(Facet, Debug, Serialize, Deserialize)]
 struct SignUp {
     id: Ref<SignUp>,
     email: Email,
@@ -181,7 +182,7 @@ fn an_email_is_a_plain_string_to_serde() {
     assert_de_tokens_error::<Email>(&[Token::Str("nope")], &EmailError.to_string());
 }
 
-// ── Password: read, never written ────────────────────────────────────────
+// ── Password: a plain string, both ways ─────────────────────────────────
 
 #[gtest]
 fn a_password_is_read_exactly() {
@@ -198,12 +199,33 @@ fn a_password_that_is_not_a_string_is_refused() {
 
 #[gtest]
 fn a_password_is_a_plain_string_to_serde() {
+    // Both ways (N): a Dioxus server function needs `Serialize` on its
+    // arguments in the server's build as well as the browser's.
     let password = Password::new(" correct horse ".into());
-    assert_de_tokens(&password, &[Token::Str(" correct horse ")]);
+    assert_tokens(&password, &[Token::Str(" correct horse ")]);
     assert_de_tokens(&password, &[Token::String(" correct horse ")]);
 }
 
-// Writing a `Password` does not compile: `tests/ui-serde/`.
+#[gtest]
+fn a_password_is_written_exactly() {
+    // Spaces kept, as when read: what was typed is what is sent.
+    let value = serde_json::to_value(Password::new(" correct horse ".into())).unwrap();
+    expect_that!(value, eq(&json!(" correct horse ")));
+}
+
+#[gtest]
+fn a_password_is_still_redacted_in_debug() {
+    // Writing it with serde (N) did not open `Debug`: a model holding one
+    // can still be logged with `{:?}`.
+    let sign_up = SignUp {
+        id: Ref::default(),
+        email: Email::new("ada@example.org").unwrap(),
+        password: Password::new("correct horse".into()),
+    };
+    let debug = format!("{sign_up:?}");
+    expect_that!(debug, contains_substring(r#"Password("***")"#));
+    expect_that!(debug, not(contains_substring("correct horse")));
+}
 
 // ── Whole models ─────────────────────────────────────────────────────────
 
@@ -247,6 +269,19 @@ fn a_model_with_a_password_is_read() {
     expect_that!(sign_up.id.has_key(), eq(false));
     expect_that!(sign_up.email.as_str(), eq("ada@example.org"));
     expect_that!(sign_up.password.expose(), eq("correct horse"));
+}
+
+#[gtest]
+fn a_model_with_a_password_round_trips() {
+    let sign_up = SignUp {
+        id: Ref::new("s1"),
+        email: Email::new("ada@example.org").unwrap(),
+        password: Password::new("correct horse".into()),
+    };
+    let back: SignUp = serde_json::from_str(&serde_json::to_string(&sign_up).unwrap()).unwrap();
+    expect_that!(back.id, eq(&sign_up.id));
+    expect_that!(back.email, eq(&sign_up.email));
+    expect_that!(back.password, eq(&sign_up.password));
 }
 
 #[gtest]

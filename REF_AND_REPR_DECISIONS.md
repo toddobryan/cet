@@ -149,7 +149,7 @@ rarely implements `Ord` or `Hash`. `#[derive(…)]` would add a `T: Clone`
 bound on `T`. Recommended: all six, `Debug` printing the type and key, as
 `Ref<Question>("abc123")`.
 
-**E. serde for cet's types. DECIDED (Todd, 2026-12-05): an optional `serde` feature, and `Password` `Deserialize` only.** apcsp's models cross the wire with serde, so
+**E. serde for cet's types. DECIDED (Todd, 2026-12-05): an optional `serde` feature, and `Password` `Deserialize` only. The `Password` half REVERSED by N (2026-12-14).** apcsp's models cross the wire with serde, so
 a model holding a `Ref<T>` or an `Email` can derive `Serialize` only if
 those types implement it, and cet has no serde dependency today. `Email`
 already has this gap; nothing has used it in a serde model yet. Options:
@@ -175,7 +175,8 @@ Box 5's scope, agreed with Todd 2026-12-05:
 3. `Email` is written as its address; reading an invalid one fails with
    `EmailError`'s message.
 4. `Password` is `Deserialize` only; writing one does not compile (a
-   golden). Reading one from any JSON is fine (decided, V): it crosses the
+   golden). **Reversed by N (2026-12-14):** it is `Serialize` too, and the
+   golden is gone. Reading one from any JSON is fine (decided, V): it crosses the
    wire encrypted, and storing it is Ithell's business.
 5. A model holding all three derives `Deserialize`; one without the
    `Password` round-trips.
@@ -381,6 +382,49 @@ a `Ref` looks like a `String`, which matters only to an `untagged` enum
 holding both. JSON in the old object form is refused
 (`the_old_object_form_is_refused`), so a session stored before M fails to
 load once.
+
+**N. `Password` is `Serialize` too. DECIDED (Todd, 2026-12-14), reversing
+E's `Password` half and box 5's item 4.** It is written as its text, a
+plain string, the same as it is read. What still keeps it out of sight is
+what never depended on serde: `Debug` prints `Password("***")`, there is no
+`Display`, `Deref` or `as_str`, and the text is read only through
+`expose()`. Why:
+
+1. **Dioxus server functions.** A server function's JSON arguments must be
+   `DeserializeOwned + Serialize`, checked in the server's build as well as
+   the browser's (dioxus-fullstack 0.7.10, `magic.rs`: the encoder's bound
+   has no `cfg` split). So apcsp's `login(username, password)` could not
+   take a `Password`: it took a `String` and wrapped it on its first line,
+   and the browser called `expose().to_string()` to send it. Probed in
+   apcsp, 2026-12-14: changing the argument to `cet::Password` fails the
+   server build with "Invalid Arguments to ServerFn".
+2. **The refusal protected less than it seemed to.** `Password` is
+   `#[facet(transparent)]`, so anything that writes a model through facet
+   (formoxus's wire forms, a storage layer) already writes the text. serde
+   was one door of two.
+3. **The accidental leaks are still closed.** A password usually leaks
+   through `{:?}` in a log line, or through `format!`/`to_string()`, and
+   `Debug` and the missing `Display` still cover both. Writing one with
+   serde means putting it in a model that is sent back, logged as JSON or
+   stored, which is a choice a dev makes, not a slip.
+
+Considered and not taken:
+
+1. **`Serialize` only in the browser's build**, behind a feature. Cargo
+   unifies features within a build, and the server's build needs the impl
+   anyway (1), so it cannot be left out there.
+2. **`Serialize` in every build, but refusing off wasm32**
+   (`#[cfg(not(target_arch = "wasm32"))]` returning `S::Error::custom`).
+   It compiles everywhere and fails only at run time, so it trades E's
+   compile error for a 500, breaks any native client, and cet's own tests
+   could check only the refusal.
+3. **A credentials type with its own `IntoRequest`/`FromRequest`**, Dioxus's
+   other way to take arguments. Real work in every app, to save one line.
+
+What is given up: a model that derives `Serialize` and holds a `Password`
+now compiles and writes the password. The doc comment says so, and an app
+can keep a narrower type for what it stores (apcsp's `models::Password`
+has no serde at all).
 
 ## B's conflict, resolved
 

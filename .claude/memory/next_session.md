@@ -1,9 +1,23 @@
 ---
 name: next-session
-description: "HANDOFF. 2026-12-13: Ref serde is the BARE KEY (REF_AND_REPR M, reverses W/X), pushed 9038f60. 2026-12-10: #[cet::serde] copies `default` (K); defaults SETTLED at home (L: struct default needs derive(Default), enum default refused); before that CET_STORAGE DONE"
+description: "HANDOFF. 2026-12-14: Password is Serialize too (REF_AND_REPR N, reverses E's Password half). 2026-12-13: Ref serde is the BARE KEY (REF_AND_REPR M, reverses W/X), pushed 9038f60. 2026-12-10: #[cet::serde] copies `default` (K); defaults SETTLED at home (L: struct default needs derive(Default), enum default refused); before that CET_STORAGE DONE"
 metadata:
   type: project
 ---
+
+## ▶ 2026-12-14: `Password` is `Serialize` too (REF_AND_REPR_DECISIONS N)
+
+Reverses E's Password half + box 5 item 4. Cause: Dioxus 0.7.10 server fn
+JSON args need `DeserializeOwned + Serialize` in the SERVER build too
+(probed in apcsp: `login(.., password: cet::Password)` failed "Invalid
+Arguments to ServerFn"), so client-only Serialize can't work. Todd chose
+"give up": Serialize everywhere as a plain string; Debug `Password("***")`,
+no Display/Deref stay the guard. Rejected: wasm32-only refusal (runtime
+500, compiles everywhere), custom IntoRequest type. Todd asked Claude to
+write it all (impl + docs + tests): serde_impls `serialize_str(expose())`;
+golden ui-serde/password_written deleted; with_serde.rs: assert_tokens,
+written-exactly, still-redacted-in-Debug, model-with-password round trip.
+`just ci` green (187). apcsp follow-up (login takes cet::Password) is Todd's.
 
 ## ▶ 2026-12-13: `Ref`'s serde form is the bare key (REF_AND_REPR_DECISIONS M)
 

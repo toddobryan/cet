@@ -94,9 +94,11 @@ A storage layer reads them back with
 
 ## serde
 
-With the `serde` feature (off by default), `Email` and `Ref` are
-`Serialize` and `Deserialize`, and `Password` is `Deserialize` only, so it
-can be read from a form but never written. A `Ref` is written as its key
+With the `serde` feature (off by default), `Email`, `Password` and `Ref`
+are `Serialize` and `Deserialize`. A `Password` is written as its text, a
+plain string, so a model holding one writes the password wherever the
+model goes: keep it out of models that are logged or sent back. Its
+`Debug` is redacted and it has no `Display`. A `Ref` is written as its key
 alone, a plain string, the same text as its `Display`. So it still reads
 after the app is rebuilt, and it works where a value is written with
 `Display` and read with serde, as a Dioxus server function's path

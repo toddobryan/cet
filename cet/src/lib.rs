@@ -74,10 +74,11 @@
 //!
 //! # serde
 //!
-//! With the `serde` feature (off by default), [`Email`] and [`Ref`] are
-//! `Serialize` and `Deserialize`, and [`Password`] is `Deserialize` only, so
-//! a model holding them can cross the wire with serde. See each type for
-//! its form; a `Ref` is written as its key alone.
+//! With the `serde` feature (off by default), [`Email`], [`Password`] and
+//! [`Ref`] are `Serialize` and `Deserialize`, so a model holding them can
+//! cross the wire with serde. See each type for its form; a `Ref` is
+//! written as its key alone, and a `Password` as its text, so keep it out
+//! of models written anywhere it could be read.
 //!
 //! The feature also brings `#[cet::serde]`, an attribute that writes
 //! serde's attributes from facet's, so a model says how it is represented
